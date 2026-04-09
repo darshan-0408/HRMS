@@ -1,0 +1,27 @@
+{
+  "version": 2,
+  "builds": [
+    {
+      "src": "hrms-frontend/package.json",
+      "use": "@vercel/vite"
+    },
+    {
+      "src": "hrms-backend/src/index.js",
+      "use": "@vercel/node"
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/graphql",
+      "destination": "/hrms-backend/src/index.js"
+    },
+    {
+      "source": "/health",
+      "destination": "/hrms-backend/src/index.js"
+    },
+    {
+      "source": "/(.*)",
+      "destination": "/hrms-frontend/$1"
+    }
+  ]
+}

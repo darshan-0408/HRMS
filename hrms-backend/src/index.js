@@ -51,9 +51,9 @@ app.use((req, res, next) => {
   if (token) {
     try {
       const decoded = jwt.verify(token, process.env.JWT_SECRET || 'super_secret_hrms_key_123');
-      contextValue = { 
-        tenant_id: decoded.tenant_id, 
-        currentUser: decoded 
+      contextValue = {
+        tenant_id: decoded.tenant_id,
+        currentUser: decoded
       };
     } catch (err) {
       console.warn('Invalid token provided');
@@ -68,42 +68,43 @@ app.use((req, res, next) => {
   contextStore.run(contextValue, next);
 });
 
-async function startServer() {
-  // Connect to MongoDB
-  await connectDB();
+// Connect to MongoDB using top-level await (supported in Node 18+ and Vercel)
+await connectDB();
 
-  // Build unified schema
-  const schema = makeExecutableSchema({ typeDefs, resolvers });
+// Build unified schema
+const schema = makeExecutableSchema({ typeDefs, resolvers });
 
-  // Create Apollo Server
-  const server = new ApolloServer({
-    schema,
-    introspection: true,
-  });
+// Create Apollo Server
+const server = new ApolloServer({
+  schema,
+  introspection: true,
+});
 
-  await server.start();
+await server.start();
 
-  // Apply Apollo middleware — CORS is already handled globally above
-  app.use(
-    '/graphql',
-    expressMiddleware(server, {
-      context: async ({ req }) => {
-        // Retrieve the current context that was set by the middleware
-        const store = contextStore.getStore();
-        return {
-          tenant_id: store?.tenant_id,
-          currentUser: store?.currentUser,
-          req
-        };
-      },
-    })
-  );
+// Apply Apollo middleware — CORS is already handled globally above
+app.use(
+  '/graphql',
+  expressMiddleware(server, {
+    context: async ({ req }) => {
+      // Retrieve the current context that was set by the middleware
+      const store = contextStore.getStore();
+      return {
+        tenant_id: store?.tenant_id,
+        currentUser: store?.currentUser,
+        req
+      };
+    },
+  })
+);
 
-  // Health check route
-  app.get('/health', (req, res) => {
-    res.json({ status: 'ok', timestamp: new Date().toISOString() });
-  });
+// Health check route
+app.get('/health', (req, res) => {
+  res.json({ status: 'ok', timestamp: new Date().toISOString() });
+});
 
+// Conditionally listen if not running in a Vercel Serverless environment
+if (process.env.NODE_ENV !== 'production' || process.env.VERCEL_ENV !== 'production') {
   const httpServer = app.listen(PORT, () => {
     console.log(`🚀 HRMS GraphQL Server ready at http://localhost:${PORT}/graphql`);
     console.log(`🏥 Health check at http://localhost:${PORT}/health`);
@@ -124,7 +125,5 @@ async function startServer() {
   process.on('SIGINT',  () => { httpServer.close(() => process.exit(0)); });
 }
 
-startServer().catch((err) => {
-  console.error('💥 Failed to start server:', err);
-  process.exit(1);
-});
+// Export for Vercel Serverless Functions
+export default app;
