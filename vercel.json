@@ -3,7 +3,10 @@
   "builds": [
     {
       "src": "hrms-frontend/package.json",
-      "use": "@vercel/vite"
+      "use": "@vercel/static-build",
+      "config": {
+        "distDir": "dist"
+      }
     },
     {
       "src": "hrms-backend/src/index.js",
