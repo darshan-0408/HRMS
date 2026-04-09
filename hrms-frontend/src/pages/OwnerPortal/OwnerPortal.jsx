@@ -33,7 +33,7 @@ const REGISTER_TENANT = gql`
 export default function OwnerPortal() {
   const { data, loading, refetch } = useQuery(LIST_TENANTS);
   const [registerTenant] = useMutation(REGISTER_TENANT);
-  
+
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState({
     name: '',
@@ -54,8 +54,8 @@ export default function OwnerPortal() {
         variables: { input: form }
       });
       if (res.registerTenant.success) {
-        setStatus({ 
-          type: 'success', 
+        setStatus({
+          type: 'success',
           msg: res.registerTenant.message,
           ownerEmail: form.ownerEmail,
           ownerPassword: form.ownerPassword,
@@ -98,65 +98,65 @@ export default function OwnerPortal() {
           <div className={styles.formGrid}>
             <div className={styles.field}>
               <label>College Name</label>
-              <input 
-                type="text" 
-                required 
-                value={form.name} 
+              <input
+                type="text"
+                required
+                value={form.name}
                 onChange={e => setForm({...form, name: e.target.value})}
                 placeholder="e.g. Stanford University"
               />
             </div>
             <div className={styles.field}>
               <label>Unique Code</label>
-              <input 
-                type="text" 
-                required 
-                value={form.code} 
+              <input
+                type="text"
+                required
+                value={form.code}
                 onChange={e => setForm({...form, code: e.target.value.toUpperCase()})}
                 placeholder="e.g. STANFORD"
               />
             </div>
             <div className={styles.field}>
               <label>Owner Email</label>
-              <input 
-                type="email" 
-                required 
-                value={form.ownerEmail} 
+              <input
+                type="email"
+                required
+                value={form.ownerEmail}
                 onChange={e => setForm({...form, ownerEmail: e.target.value})}
               />
             </div>
             <div className={styles.field}>
               <label>Owner Password</label>
-              <input 
-                type="text" 
-                required 
-                value={form.ownerPassword} 
+              <input
+                type="text"
+                required
+                value={form.ownerPassword}
                 onChange={e => setForm({...form, ownerPassword: e.target.value})}
               />
             </div>
             <div className={styles.field}>
               <label>Admin Email</label>
-              <input 
-                type="email" 
-                required 
-                value={form.adminEmail} 
+              <input
+                type="email"
+                required
+                value={form.adminEmail}
                 onChange={e => setForm({...form, adminEmail: e.target.value})}
               />
             </div>
             <div className={styles.field}>
               <label>Admin Password</label>
-              <input 
-                type="text" 
-                required 
-                value={form.adminPassword} 
+              <input
+                type="text"
+                required
+                value={form.adminPassword}
                 onChange={e => setForm({...form, adminPassword: e.target.value})}
               />
             </div>
             <div className={styles.field}>
               <label>Logo URL (Optional)</label>
-              <input 
-                type="text" 
-                value={form.logoUrl} 
+              <input
+                type="text"
+                value={form.logoUrl}
                 onChange={e => setForm({...form, logoUrl: e.target.value})}
               />
             </div>

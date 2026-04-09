@@ -64,7 +64,7 @@ const employeeResolvers = {
       const empId = await generateEmpId();
       const employee = new Employee({ ...input, empId });
       await employee.save();
-      
+
       // Auto-provision User Account
       try {
         await User.create({
@@ -75,12 +75,12 @@ const employeeResolvers = {
           requiresPasswordChange: true,
           employee_id: employee._id,
           // Extract the automatically applied tenant_id from the employee model
-          tenant_id: employee.tenant_id 
+          tenant_id: employee.tenant_id
         });
       } catch (err) {
         console.error('Failed to provision user for employee:', err.message);
       }
-      
+
       // Emit lifecycle event
       emitEvent({
         employeeId: employee._id,

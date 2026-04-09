@@ -30,7 +30,7 @@ async function performHolidaySweep(dateObj, isAddingHoliday) {
 
   for (const app of overlappingLeaves) {
     let daysDiff = 0;
-    
+
     app.days = app.days.map(d => {
       const dStr = getLocalYYYYMMDD(d.date);
       if (dStr === dateStr) {
@@ -207,10 +207,10 @@ const holidayResolvers = {
         if (existing) {
           throw new Error(`Another holiday already exists on this date: ${existing.name}`);
         }
-        
+
         // Hard delete any soft-deleted holiday on to satisfy unique index
         await Holiday.deleteOne({ date: new Date(input.date), isDeleted: true });
-        
+
         input.date = new Date(input.date);
       }
 

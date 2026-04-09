@@ -55,7 +55,7 @@ export default function Stream() {
     const newProgram = { code: fd.get('code'), name: fd.get('name') };
 
     const programs = streamInfo.programs ? streamInfo.programs.map(p => ({ code: p.code, name: p.name })) : [];
-    
+
     if (editingProgramIndex !== null) {
       programs[editingProgramIndex] = newProgram;
     } else {
@@ -83,7 +83,7 @@ export default function Stream() {
 
   const handleDeleteProgram = async (index) => {
     if(!window.confirm("Are you sure you want to remove this program?")) return;
-    
+
     const programs = streamInfo.programs.map(p => ({ code: p.code, name: p.name }));
     programs.splice(index, 1);
 
@@ -123,7 +123,7 @@ export default function Stream() {
           <Edit size={16} /> {streamInfo ? 'Edit Stream' : 'Configure Stream'}
         </button>
       </div>
-      
+
       {!streamInfo ? (
         <div className="empty-state">
           <p>No Stream configured yet. Please configure the primary stream for this tenant.</p>
@@ -160,7 +160,7 @@ export default function Stream() {
           </div>
         </div>
       )}
-      
+
       <div className="divider" style={{ margin: 0 }}></div>
 
       {/* Programs Section */}
@@ -205,9 +205,9 @@ export default function Stream() {
         </table>
       </div>
 
-      <Modal 
-        isOpen={isStreamModalOpen} 
-        onClose={() => setIsStreamModalOpen(false)} 
+      <Modal
+        isOpen={isStreamModalOpen}
+        onClose={() => setIsStreamModalOpen(false)}
         title={streamInfo ? "Edit Stream" : "Add Stream"}
         size="md"
         footer={<><button type="button" className="btn btn-secondary" onClick={() => setIsStreamModalOpen(false)}>Cancel</button><button type="submit" form="stream-form" className="btn btn-primary">Save Stream</button></>}
@@ -240,9 +240,9 @@ export default function Stream() {
         </form>
       </Modal>
 
-      <Modal 
-        isOpen={isProgramModalOpen} 
-        onClose={() => setIsProgramModalOpen(false)} 
+      <Modal
+        isOpen={isProgramModalOpen}
+        onClose={() => setIsProgramModalOpen(false)}
         title={editingProgramIndex !== null ? "Edit Program" : "Add Program"}
         size="sm"
         footer={<><button type="button" className="btn btn-secondary" onClick={() => setIsProgramModalOpen(false)}>Cancel</button><button type="submit" form="program-form" className="btn btn-primary">Save Program</button></>}

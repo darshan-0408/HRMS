@@ -26,7 +26,7 @@ export default function Holidays() {
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
   const [editingData, setEditingData] = useState(null);
   const [itemToDelete, setItemToDelete] = useState(null);
-  
+
   const [isPasswordModalOpen, setIsPasswordModalOpen] = useState(false);
   const [password, setPassword] = useState('');
   const [pendingOperation, setPendingOperation] = useState(null);
@@ -44,7 +44,7 @@ export default function Holidays() {
   const [deleteHoliday] = useMutation(DELETE_HOLIDAY, {
     refetchQueries: [{ query: GET_HOLIDAYS, variables: { year } }],
   });
-  
+
   const [verifyAdminPass, { loading: verifying }] = useMutation(VERIFY_PASSWORD);
 
   const holidays = data?.listHolidays?.items || [];
@@ -322,13 +322,13 @@ export default function Holidays() {
         <form id="password-form" onSubmit={executePendingOperation}>
           <div className="form-group">
             <label className="form-label">Super Admin Password *</label>
-            <input 
-              type="password" 
-              className="form-input" 
+            <input
+              type="password"
+              className="form-input"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder="Enter your login password" 
-              required 
+              placeholder="Enter your login password"
+              required
             />
           </div>
         </form>

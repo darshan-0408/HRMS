@@ -56,7 +56,7 @@ export default function MovementTab({ employeeId, status }) {
   });
 
   const { data: holData } = useQuery(GET_HOLIDAYS_BY_DATE_RANGE, {
-    variables: { 
+    variables: {
       startDate: form.movementDate ? dayjs(form.movementDate).startOf('month').format('YYYY-MM-DD') : dayjs().format('YYYY-MM-DD'),
       endDate: form.movementDate ? dayjs(form.movementDate).endOf('month').format('YYYY-MM-DD') : dayjs().format('YYYY-MM-DD')
     },
@@ -66,7 +66,7 @@ export default function MovementTab({ employeeId, status }) {
   const selectedDateHoliday = holData?.getHolidaysByDateRange?.find(
     h => dayjs(h.date).format('YYYY-MM-DD') === form.movementDate
   );
-  
+
   const isSunday = form.movementDate ? dayjs(form.movementDate).day() === 0 : false;
   const isSubmitDisabled = applying || selectedDateHoliday || isSunday;
 
@@ -97,8 +97,8 @@ export default function MovementTab({ employeeId, status }) {
       {/* Header */}
       <div style={{ padding: '20px 24px', borderBottom: '1px solid var(--color-border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <h3 style={{ fontSize: 'var(--font-size-lg)', fontWeight: 'var(--font-weight-bold)' }}>Movement History</h3>
-        <button 
-          className="btn btn-primary" 
+        <button
+          className="btn btn-primary"
           onClick={() => { setIsApplyOpen(true); setFormError(''); }}
           disabled={status === 'inactive'}
           title={status === 'inactive' ? 'Cannot apply movements for inactive employees' : ''}
@@ -183,7 +183,7 @@ export default function MovementTab({ employeeId, status }) {
               <span>{formError}</span>
             </div>
           )}
-          
+
           {selectedDateHoliday && (
             <div className="inline-error" style={{ color: '#d97706', backgroundColor: '#fef3c7', borderColor: '#fde68a' }}>
               <AlertCircle size={16} />

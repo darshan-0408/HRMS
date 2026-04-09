@@ -37,7 +37,7 @@ fields:
 
   - name: document
     type: String # S3 Key or URL
-    
+
   - name: days
     type: "[Object]"
     item_name: LeaveDay

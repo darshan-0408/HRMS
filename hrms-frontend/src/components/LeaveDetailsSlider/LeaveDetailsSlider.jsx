@@ -7,13 +7,13 @@ import { useState } from 'react';
 
 dayjs.extend(utc);
 
-export default function LeaveDetailsSlider({ 
-  isOpen, 
-  onClose, 
-  leave, 
-  onUpdate, 
+export default function LeaveDetailsSlider({
+  isOpen,
+  onClose,
+  leave,
+  onUpdate,
   onCancel,
-  showActions = false 
+  showActions = false
 }) {
   const [showMenu, setShowMenu] = useState(false);
 
@@ -36,8 +36,8 @@ export default function LeaveDetailsSlider({
           <div className={styles.headerActions}>
             {showActions && (
               <div style={{ position: 'relative' }}>
-                <button 
-                  className="btn-icon" 
+                <button
+                  className="btn-icon"
                   onClick={() => leave.status !== 'cancelled' && setShowMenu(!showMenu)}
                   disabled={leave.status === 'cancelled'}
                   style={leave.status === 'cancelled' ? { opacity: 0.35, cursor: 'not-allowed' } : {}}
@@ -125,9 +125,9 @@ export default function LeaveDetailsSlider({
                     <td>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                           <span className={day?.dayType === 'weekend' ? styles.weekendText : day?.dayType === 'holiday' ? styles.holidayText : ''}>
-                          {day?.dayType === 'full' ? 'Full Day' : 
+                          {day?.dayType === 'full' ? 'Full Day' :
                            day?.dayType === 'halfMorning' ? 'Half-Day Morning' :
-                           day?.dayType === 'halfAfternoon' ? 'Half-Day Afternoon' : 
+                           day?.dayType === 'halfAfternoon' ? 'Half-Day Afternoon' :
                            day?.dayType === 'weekend' ? 'Weekend' :
                            day?.dayType === 'holiday' ? 'Holiday' : '-'}
                         </span>

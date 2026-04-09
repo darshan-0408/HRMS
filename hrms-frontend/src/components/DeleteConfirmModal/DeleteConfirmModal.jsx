@@ -16,13 +16,13 @@ export default function DeleteConfirmModal({ isOpen, onClose, onConfirm, title =
       }
     >
       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', gap: '16px', padding: '10px 0' }}>
-        <div style={{ 
-          width: '48px', 
-          height: '48px', 
-          borderRadius: '24px', 
-          background: 'var(--color-danger-50)', 
-          display: 'flex', 
-          alignItems: 'center', 
+        <div style={{
+          width: '48px',
+          height: '48px',
+          borderRadius: '24px',
+          background: 'var(--color-danger-50)',
+          display: 'flex',
+          alignItems: 'center',
           justifyContent: 'center',
           color: 'var(--color-danger-600)'
         }}>

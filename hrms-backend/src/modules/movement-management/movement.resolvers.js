@@ -119,7 +119,7 @@ const movementResolvers = {
       const today = new Date();
       today.setHours(0,0,0,0);
       const diffDays = Math.floor((mDate - today) / (1000 * 60 * 60 * 24));
-      
+
       if (diffDays < setting.daysBeforeApply) {
         throw new Error(`Movements must be applied at least ${setting.daysBeforeApply} days in advance.`);
       }
@@ -157,7 +157,7 @@ const movementResolvers = {
         endDate.setDate(startDate.getDate() + 6);
         endDate.setHours(23, 59, 59);
       }
-      
+
       const count = await Movement.countDocuments({
         employeeId: input.employeeId,
         movementDate: { $gte: startDate, $lte: endDate },
@@ -240,7 +240,7 @@ const movementResolvers = {
         m.endTime = input.endTime;
       }
       if (input.reason) m.reason = input.reason;
-      
+
       await m.save();
 
       // Emit update event

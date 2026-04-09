@@ -35,8 +35,8 @@ export default function SettingsLayout() {
 
             {/* General Settings Section */}
             <div className={styles.section}>
-              <button 
-                className={styles.sectionHeader} 
+              <button
+                className={styles.sectionHeader}
                 onClick={() => setOpenGeneral(!openGeneral)}
               >
                 <div className={styles.sectionTitle}>
@@ -45,7 +45,7 @@ export default function SettingsLayout() {
                 </div>
                 {openGeneral ? <ChevronDown size={18} /> : <ChevronRight size={18} />}
               </button>
-              
+
               {openGeneral && (
                 <div className={styles.sectionContent}>
                   {generalTabs.map((tab) => (
@@ -64,8 +64,8 @@ export default function SettingsLayout() {
 
             {/* Organization Settings Section */}
             <div className={styles.section}>
-              <button 
-                className={styles.sectionHeader} 
+              <button
+                className={styles.sectionHeader}
                 onClick={() => setOpenOrg(!openOrg)}
               >
                 <div className={styles.sectionTitle}>
@@ -74,7 +74,7 @@ export default function SettingsLayout() {
                 </div>
                 {openOrg ? <ChevronDown size={18} /> : <ChevronRight size={18} />}
               </button>
-              
+
               {openOrg && (
                 <div className={styles.sectionContent}>
                   {organizationTabs.map((tab) => (
@@ -93,8 +93,8 @@ export default function SettingsLayout() {
 
             {/* Sub Settings Section */}
             <div className={styles.section}>
-              <button 
-                className={styles.sectionHeader} 
+              <button
+                className={styles.sectionHeader}
                 onClick={() => setOpenSettings(!openSettings)}
               >
                 <div className={styles.sectionTitle}>
@@ -103,7 +103,7 @@ export default function SettingsLayout() {
                 </div>
                 {openSettings ? <ChevronDown size={18} /> : <ChevronRight size={18} />}
               </button>
-              
+
               {openSettings && (
                 <div className={styles.sectionContent}>
                   {settingsTabs.map((tab) => (
@@ -122,7 +122,7 @@ export default function SettingsLayout() {
 
             {/* Standalone User Management Section */}
             <div className={styles.section}>
-              <NavLink 
+              <NavLink
                 to="/settings/users"
                 className={({ isActive }) => `${styles.sectionHeader} ${isActive ? styles.active : ''}`}
               >

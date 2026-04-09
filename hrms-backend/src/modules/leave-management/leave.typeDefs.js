@@ -26,7 +26,7 @@ const leaveTypeDefs = gql`
     adminApproval: String!
     created_at: Date
     updated_at: Date
-    
+
     # Virtuals/Populated
     employee: Employee
     leaveType: LeaveType
@@ -79,7 +79,7 @@ const leaveTypeDefs = gql`
     updateLeave(input: UpdateLeaveInput!): LeaveApplication
     cancelLeave(id: ID!): LeaveApplication
     updateLeaveStatus(id: ID!, status: String!, role: String!): LeaveApplication
-    
+
     # Tool for internal/admin use
     setLeaveBalance(employeeId: String!, leaveTypeId: String!, allotted: Float!): LeaveBalance
   }

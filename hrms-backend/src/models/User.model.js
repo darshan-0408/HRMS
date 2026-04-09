@@ -8,9 +8,9 @@ const UserSchema = new mongoose.Schema(
     password: { type: String, required: true },
     role: { type: String, enum: ['super-admin', 'owner', 'admin', 'member'], default: 'member' },
     requiresPasswordChange: { type: Boolean, default: false },
-    tenant_id: { 
-      type: mongoose.Schema.Types.ObjectId, 
-      ref: 'Tenant', 
+    tenant_id: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Tenant',
       required: false // Optional for Super Admins
     },
     // Reference to the employee profile if applicable

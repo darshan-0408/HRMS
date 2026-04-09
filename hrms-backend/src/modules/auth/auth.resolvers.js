@@ -26,10 +26,10 @@ const authResolvers = {
 
       // Generate JWT
       const token = jwt.sign(
-        { 
-          userId: user._id, 
+        {
+          userId: user._id,
           tenant_id: user.tenant_id?._id || null, // Handle Super Admin
-          role: user.role 
+          role: user.role
         },
         process.env.JWT_SECRET || 'secret',
         { expiresIn: '1d' }
@@ -55,11 +55,11 @@ const authResolvers = {
       if (!currentUser) throw new Error('Not authenticated');
       const user = await User.findById(currentUser.userId);
       if (!user) throw new Error('User not found');
-      
+
       user.password = password;
       user.requiresPasswordChange = false;
       await user.save();
-      
+
       return true;
     },
   },

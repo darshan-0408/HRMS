@@ -22,17 +22,17 @@ export default function LeaveApplications() {
   const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
   const [isSliderOpen, setIsSliderOpen] = useState(false);
   const [selectedLeave, setSelectedLeave] = useState(null);
-  
+
   // Modals state
   const [isUpdateModalOpen, setIsUpdateModalOpen] = useState(false);
   const [isCancelModalOpen, setIsCancelModalOpen] = useState(false);
-  
+
   // Update state
   const [updateForm, setUpdateForm] = useState({ fromDate: '', toDate: '', days: [] });
 
   const { data: deptData } = useQuery(GET_DEPARTMENTS);
   const { data: appData, loading: appLoading, refetch } = useQuery(GET_LEAVE_APPLICATIONS, {
-    variables: { 
+    variables: {
       filter: {
         ...(filters.status && { status: filters.status }),
         ...(filters.department && { department: filters.department }),
@@ -193,7 +193,7 @@ export default function LeaveApplications() {
       </div>
 
       {/* Detail Slider */}
-      <LeaveDetailsSlider 
+      <LeaveDetailsSlider
         isOpen={isSliderOpen}
         onClose={() => setIsSliderOpen(false)}
         leave={selectedLeave}
@@ -203,9 +203,9 @@ export default function LeaveApplications() {
       />
 
       {/* Update Modal */}
-      <Modal 
-        isOpen={isUpdateModalOpen} 
-        onClose={() => setIsUpdateModalOpen(false)} 
+      <Modal
+        isOpen={isUpdateModalOpen}
+        onClose={() => setIsUpdateModalOpen(false)}
         title="Update Leave Application"
         size="md"
         footer={
@@ -226,7 +226,7 @@ export default function LeaveApplications() {
               <input type="date" className="form-input" value={updateForm.toDate} disabled />
             </div>
           </div>
-          
+
           <div className="form-group">
             <label className="form-label">Reason (Read-only)</label>
             <textarea className="form-textarea" rows="2" value={selectedLeave?.reason} disabled />
@@ -246,8 +246,8 @@ export default function LeaveApplications() {
                     <td>{dayjs(day.date).format('DD MMM YYYY')}</td>
                     <td>
                       {day.dayType === 'weekend' ? 'Weekend' : day.dayType === 'holiday' ? 'Holiday' : (
-                        <select 
-                          className="form-input" 
+                        <select
+                          className="form-input"
                           style={{ height: '28px', padding: '0 8px' }}
                           value={day.dayType}
                           onChange={(e) => handleUpdateDayType(idx, e.target.value)}
@@ -267,9 +267,9 @@ export default function LeaveApplications() {
       </Modal>
 
       {/* Cancel Modal */}
-      <Modal 
-        isOpen={isCancelModalOpen} 
-        onClose={() => setIsCancelModalOpen(false)} 
+      <Modal
+        isOpen={isCancelModalOpen}
+        onClose={() => setIsCancelModalOpen(false)}
         title="Cancel Leave Application"
         size="sm"
         footer={null}

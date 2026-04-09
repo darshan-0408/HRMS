@@ -110,7 +110,7 @@ export default function EventRegisterTab({ employeeId }) {
   const generatePDF = async (action) => {
     try {
       setIsExporting(true);
-      
+
       // Fetch all events for the current filter without pagination
       const { data } = await client.query({
         query: GET_EMPLOYEE_EVENTS,
@@ -131,11 +131,11 @@ export default function EventRegisterTab({ employeeId }) {
       // Title
       doc.setFontSize(18);
       doc.text('Employee Event Register', 14, 22);
-      
+
       doc.setFontSize(11);
       doc.setTextColor(100);
       doc.text(`Generated on: ${dayjs().format('DD MMM YYYY, hh:mm A')}`, 14, 30);
-      
+
       const filterText = [];
       if (activeType) filterText.push(`Type: ${getTypeConfig(activeType).label}`);
       if (filters.search) filterText.push(`Search: "${filters.search}"`);
@@ -250,8 +250,8 @@ export default function EventRegisterTab({ employeeId }) {
           <div className={styles.pageInfo}>
             {total} event{total !== 1 ? 's' : ''} found
           </div>
-          <button 
-            className="btn btn-secondary" 
+          <button
+            className="btn btn-secondary"
             style={{ display: 'flex', alignItems: 'center', gap: '6px' }}
             onClick={() => setIsExportModalOpen(true)}
           >
@@ -356,17 +356,17 @@ export default function EventRegisterTab({ employeeId }) {
       >
         <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', padding: '16px 0' }}>
           <p style={{ color: 'var(--text-secondary)', fontSize: '14px', margin: 0 }}>
-            Choose how you want to export the currently filtered events. 
+            Choose how you want to export the currently filtered events.
             ({total} event{total !== 1 ? 's' : ''} will be included).
           </p>
           <div style={{ display: 'flex', gap: '12px', justifyContent: 'flex-end', marginTop: '16px' }}>
-            <button 
+            <button
               className="btn btn-secondary"
               onClick={() => setIsExportModalOpen(false)}
             >
               Cancel
             </button>
-            <button 
+            <button
               className="btn btn-primary"
               style={{ background: 'var(--color-surface)', color: 'var(--color-primary-600)', border: '1px solid var(--color-primary-300)' }}
               onClick={() => generatePDF('view')}
@@ -374,7 +374,7 @@ export default function EventRegisterTab({ employeeId }) {
             >
               {isExporting ? 'Generating...' : 'View PDF'}
             </button>
-            <button 
+            <button
               className="btn btn-primary"
               onClick={() => generatePDF('download')}
               disabled={isExporting || total === 0}

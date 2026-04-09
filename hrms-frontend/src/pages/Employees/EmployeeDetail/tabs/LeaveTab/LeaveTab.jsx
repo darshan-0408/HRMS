@@ -25,21 +25,21 @@ export default function LeaveTab({ employeeId, employeeName, dept, status }) {
     start: dayjs().startOf('year').format('YYYY-MM-DD'),
     end:   dayjs().endOf('year').format('YYYY-MM-DD'),
   });
-  
+
   // Apply Leave Form State
   const [leaveForm, setLeaveForm] = useState({
     leaveTypeId: '', fromDate: '', toDate: '', reason: '', document: '', days: []
   });
 
   const { data: appData, loading: appLoading, refetch: refetchApps } = useQuery(GET_LEAVE_APPLICATIONS, {
-    variables: { 
-      filter: { 
+    variables: {
+      filter: {
         employeeId,
         ...(filters.type && { leaveTypeId: filters.type }),
         ...(filters.status && { status: filters.status }),
         ...(filters.start && { fromDate: { $gte: filters.start } }),
         ...(filters.end && { toDate: { $lte: filters.end } }),
-      } 
+      }
     }
   });
 
@@ -50,9 +50,9 @@ export default function LeaveTab({ employeeId, employeeName, dept, status }) {
   const { data: typeData } = useQuery(GET_LEAVE_TYPES);
 
   const { data: holidayData } = useQuery(GET_HOLIDAYS_BY_DATE_RANGE, {
-    variables: { 
-      startDate: leaveForm.fromDate || dayjs().format('YYYY-MM-DD'), 
-      endDate: leaveForm.toDate || dayjs().format('YYYY-MM-DD') 
+    variables: {
+      startDate: leaveForm.fromDate || dayjs().format('YYYY-MM-DD'),
+      endDate: leaveForm.toDate || dayjs().format('YYYY-MM-DD')
     },
     skip: !leaveForm.fromDate || !leaveForm.toDate
   });
@@ -79,14 +79,14 @@ export default function LeaveTab({ employeeId, employeeName, dept, status }) {
       const start = dayjs.utc(leaveForm.fromDate).startOf('day');
       const end = dayjs.utc(leaveForm.toDate).startOf('day');
       const diff = end.diff(start, 'day');
-      
+
       const newDays = [];
       for (let i = 0; i <= diff; i++) {
         const currentDate = start.add(i, 'day');
         const isSunday = currentDate.day() === 0;
         const dateStr = currentDate.format('YYYY-MM-DD');
         const isHolidayDate = holidayDatesSet.has(dateStr);
-        
+
         let dayType = 'full';
         if (isSunday) dayType = 'weekend';
         else if (isHolidayDate) dayType = 'holiday';
@@ -122,7 +122,7 @@ export default function LeaveTab({ employeeId, employeeName, dept, status }) {
     return null;
   }, [leaveForm.leaveTypeId, selectedBalance, totalDays, selectedType]);
 
-  const isSubmitDisabled = !leaveForm.fromDate || !leaveForm.toDate || !leaveForm.leaveTypeId || !leaveForm.reason || 
+  const isSubmitDisabled = !leaveForm.fromDate || !leaveForm.toDate || !leaveForm.leaveTypeId || !leaveForm.reason ||
                            totalDays === 0 || !!validationError || applying;
 
   const handleApplyChange = (e) => {
@@ -138,7 +138,7 @@ export default function LeaveTab({ employeeId, employeeName, dept, status }) {
   const handleApplySubmit = async (e) => {
     e.preventDefault();
     if (isSubmitDisabled) return;
-    
+
     await applyLeave({
       variables: {
         input: {
@@ -208,8 +208,8 @@ export default function LeaveTab({ employeeId, employeeName, dept, status }) {
 
         </div>
 
-        <button 
-          className="btn btn-primary" 
+        <button
+          className="btn btn-primary"
           onClick={() => setIsApplyOpen(true)}
           disabled={status === 'inactive'}
           title={status === 'inactive' ? 'Cannot apply leave for inactive employees' : ''}
@@ -254,7 +254,7 @@ export default function LeaveTab({ employeeId, employeeName, dept, status }) {
       </div>
 
       {/* Apply Leave Modal */}
-      <Modal isOpen={isApplyOpen} onClose={() => setIsApplyOpen(false)} 
+      <Modal isOpen={isApplyOpen} onClose={() => setIsApplyOpen(false)}
         title={`Apply Leave for ${employeeName}`} size="lg" footer={null}
       >
         <form className={styles.form} onSubmit={handleApplySubmit}>
@@ -262,8 +262,8 @@ export default function LeaveTab({ employeeId, employeeName, dept, status }) {
             <label className="form-label">Leave Type</label>
             <div className={styles.leaveTypesGrid}>
               {balances.map(b => (
-                <div 
-                  key={b._id} 
+                <div
+                  key={b._id}
                   className={`${styles.typeCard} ${leaveForm.leaveTypeId === b.leaveTypeId ? styles.typeCardActive : ''}`}
                   onClick={() => setLeaveForm(prev => ({ ...prev, leaveTypeId: b.leaveTypeId }))}
                 >
@@ -278,7 +278,7 @@ export default function LeaveTab({ employeeId, employeeName, dept, status }) {
               ))}
             </div>
           </div>
-          
+
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
             <div className="form-group">
               <label className="form-label" htmlFor="fromDate">From Date</label>
@@ -305,8 +305,8 @@ export default function LeaveTab({ employeeId, employeeName, dept, status }) {
                         Holiday — {holidays.find(h => dayjs(h.date).format('YYYY-MM-DD') === dayjs(d.date).format('YYYY-MM-DD'))?.name}
                       </span>
                     ) : (
-                      <select 
-                        className="form-input" 
+                      <select
+                        className="form-input"
                         style={{ width: '160px', height: '32px', fontSize: '13px' }}
                         value={d.dayType}
                         onChange={(e) => handleDayTypeChange(idx, e.target.value)}
@@ -343,7 +343,7 @@ export default function LeaveTab({ employeeId, employeeName, dept, status }) {
         </form>
       </Modal>
 
-      <LeaveDetailsSlider 
+      <LeaveDetailsSlider
         isOpen={isSliderOpen}
         onClose={() => setIsSliderOpen(false)}
         leave={selectedLeave}

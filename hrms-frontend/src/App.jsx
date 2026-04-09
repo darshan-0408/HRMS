@@ -33,9 +33,9 @@ function PrivateRoute({ children }) {
   const token = localStorage.getItem('hrms_token');
   const userData = JSON.parse(localStorage.getItem('user_data') || '{}');
   const location = useLocation();
-  
+
   if (!token) return <Navigate to="/login" replace />;
-  
+
   // Enforce password setup
   if (userData.requiresPasswordChange && location.pathname !== '/setup-password') {
     return <Navigate to="/setup-password" replace />;

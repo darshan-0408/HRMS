@@ -11,7 +11,7 @@ export default function Dashboard() {
   const userData = JSON.parse(localStorage.getItem('user_data') || '{}');
   const isSuperAdmin = userData.role === 'super-admin';
 
-  const { data, loading } = useQuery(GET_DASHBOARD_STATS, { 
+  const { data, loading } = useQuery(GET_DASHBOARD_STATS, {
     fetchPolicy: 'cache-and-network',
     skip: isSuperAdmin
   });
@@ -59,7 +59,7 @@ export default function Dashboard() {
             <span className={styles.statValue}>{stats?.totalEmployees ?? 0}</span>
           </div>
         </div>
-        
+
         <div className={styles.statCard}>
           <div className={`${styles.statIcon} ${styles.green}`}><Clock size={20} /></div>
           <div className={styles.statInfo}>

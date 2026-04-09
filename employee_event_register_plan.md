@@ -183,7 +183,7 @@ When a new holiday is added for a date that has existing approved leaves:
 3. Find all Movements where:
    - status = 'approved'
    - movementDate = holidayDate
-   
+
 4. For each affected movement:
    a. Set status = 'cancelled'
    b. Emit HOLIDAY → MOVEMENT_AUTO_CANCELLED

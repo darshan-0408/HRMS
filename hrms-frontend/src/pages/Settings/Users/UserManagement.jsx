@@ -32,22 +32,22 @@ const UserActionMenu = ({ user, onChangeRole, onToggleStatus }) => {
         <div className={styles.dropdownMenu}>
           {user.isActive ? (
             <>
-              <button 
-                className={styles.dropdownItem} 
+              <button
+                className={styles.dropdownItem}
                 onClick={() => handleAction(() => onChangeRole(user, user.role === 'admin' ? 'member' : 'admin'))}
               >
                 Change to {user.role === 'admin' ? 'Member' : 'Admin'}
               </button>
-              <button 
-                className={`${styles.dropdownItem} ${styles.dangerAction}`} 
+              <button
+                className={`${styles.dropdownItem} ${styles.dangerAction}`}
                 onClick={() => handleAction(() => onToggleStatus(user, false))}
               >
                 Deactivate User
               </button>
             </>
           ) : (
-            <button 
-              className={`${styles.dropdownItem} ${styles.successAction}`} 
+            <button
+              className={`${styles.dropdownItem} ${styles.successAction}`}
               onClick={() => handleAction(() => onToggleStatus(user, true))}
             >
               Activate
@@ -69,7 +69,7 @@ export default function UserManagement() {
 
   // We filter on the frontend for tabs, but backend provides all relevant ones
   const { data, loading, error, refetch } = useQuery(GET_USERS, {
-    variables: { 
+    variables: {
       search: search || undefined,
       isActive: statusFilter === 'all' ? undefined : (statusFilter === 'active')
     },
@@ -110,20 +110,20 @@ export default function UserManagement() {
     <div className={styles.container}>
       <div className={styles.tableHeader}>
         <h2 className={styles.title}>User Management</h2>
-        
+
         <div className={styles.controls}>
           <div className={styles.searchBox}>
             <Search size={16} className={styles.searchIcon} />
-            <input 
-              type="text" 
-              placeholder="Search by name or email..." 
+            <input
+              type="text"
+              placeholder="Search by name or email..."
               className={styles.searchInput}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
           </div>
-          
-          <select 
+
+          <select
             className={styles.selectFilter}
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
@@ -136,13 +136,13 @@ export default function UserManagement() {
       </div>
 
       <div className={styles.tabs}>
-        <button 
+        <button
           className={`${styles.tab} ${activeTab === 'users' ? styles.tabActive : ''}`}
           onClick={() => setActiveTab('users')}
         >
           Members
         </button>
-        <button 
+        <button
           className={`${styles.tab} ${activeTab === 'admins' ? styles.tabActive : ''}`}
           onClick={() => setActiveTab('admins')}
         >
@@ -204,10 +204,10 @@ export default function UserManagement() {
                     </td>
                     {isOwner && (
                       <td className={styles.actions}>
-                        <UserActionMenu 
-                          user={u} 
-                          onChangeRole={handleChangeRole} 
-                          onToggleStatus={handleToggleStatus} 
+                        <UserActionMenu
+                          user={u}
+                          onChangeRole={handleChangeRole}
+                          onToggleStatus={handleToggleStatus}
                         />
                       </td>
                     )}

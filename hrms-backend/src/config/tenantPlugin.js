@@ -3,7 +3,7 @@ import { getTenantId } from './contextStore.js';
 
 /**
  * Multi-tenancy Mongoose plugin.
- * 
+ *
  * 1. Adds 'tenant_id' to every document.
  * 2. Injects 'tenant_id' into all find/count/update/delete queries.
  * 3. Ensures 'tenant_id' is set on save.

@@ -88,8 +88,8 @@ export default function TenantsDashboard() {
                     </td>
                     <td>{new Date(Number(t.createdAt)).toLocaleDateString()}</td>
                     <td>
-                      <button 
-                        className="btn-icon" 
+                      <button
+                        className="btn-icon"
                         onClick={(e) => {
                           const rect = e.currentTarget.getBoundingClientRect();
                           // Toggle logic: if already open for this ID, close it; else open with coordinates.
@@ -106,15 +106,15 @@ export default function TenantsDashboard() {
                       >
                         <MoreVertical size={16} />
                       </button>
-                      
+
                       {menuOpen?.id === t._id && (
                         <>
-                          <div 
-                            style={{ position: 'fixed', inset: 0, zIndex: 999 }} 
-                            onClick={() => setMenuOpen(null)} 
+                          <div
+                            style={{ position: 'fixed', inset: 0, zIndex: 999 }}
+                            onClick={() => setMenuOpen(null)}
                           />
                           <div style={{ position: 'fixed', top: menuOpen.top, right: menuOpen.right, background: 'var(--color-bg)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md)', padding: '4px', zIndex: 1000, width: '160px', boxShadow: '0 4px 12px rgba(0,0,0,0.15)' }}>
-                            <button 
+                            <button
                               className="dropdown-item"
                               style={{ width: '100%', display: 'flex', alignItems: 'center', gap: '8px', padding: '8px 12px', fontSize: '14px', border: 'none', background: 'transparent', cursor: 'pointer', borderRadius: 'var(--radius-sm)', color: !t.isActive ? 'var(--color-success)' : 'var(--color-danger)' }}
                               onClick={() => {
@@ -148,7 +148,7 @@ export default function TenantsDashboard() {
       {/* Provision Tenant Modal */}
       <Modal isOpen={isProvisionOpen} onClose={() => setIsProvisionOpen(false)} title="Provision New Workspace" size="md" footer={null}>
         <form onSubmit={handleProvisionSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-          
+
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
             <div className="form-group">
               <label className="form-label">Institution Name</label>

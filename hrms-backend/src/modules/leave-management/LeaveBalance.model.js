@@ -7,8 +7,8 @@ const leaveBalanceSchema = new mongoose.Schema({
   allotted: { type: Number, required: true, default: 0 },
   consumed: { type: Number, required: true, default: 0 },
   remaining: { type: Number, required: true, default: 0 }
-}, { 
-  timestamps: { createdAt: 'created_at', updatedAt: 'updated_at' } 
+}, {
+  timestamps: { createdAt: 'created_at', updatedAt: 'updated_at' }
 });
 
 leaveBalanceSchema.plugin(tenantPlugin);

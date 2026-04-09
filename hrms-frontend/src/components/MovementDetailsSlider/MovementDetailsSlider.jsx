@@ -7,13 +7,13 @@ import { useState } from 'react';
 
 dayjs.extend(utc);
 
-export default function MovementDetailsSlider({ 
-  isOpen, 
-  onClose, 
-  movement, 
-  onUpdate, 
+export default function MovementDetailsSlider({
+  isOpen,
+  onClose,
+  movement,
+  onUpdate,
   onCancel,
-  showActions = false 
+  showActions = false
 }) {
   const [showMenu, setShowMenu] = useState(false);
 
@@ -33,8 +33,8 @@ export default function MovementDetailsSlider({
           <div className={styles.headerActions}>
             {showActions && (
               <div style={{ position: 'relative' }}>
-                <button 
-                  className="btn-icon" 
+                <button
+                  className="btn-icon"
                   onClick={() => movement.status !== 'cancelled' && setShowMenu(!showMenu)}
                   disabled={movement.status === 'cancelled'}
                   style={movement.status === 'cancelled' ? { opacity: 0.35, cursor: 'not-allowed' } : {}}

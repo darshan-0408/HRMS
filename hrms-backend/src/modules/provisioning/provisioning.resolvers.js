@@ -6,11 +6,11 @@ import LeaveType from '../settings/leave-type/LeaveType.model.js';
 import EmployeeType from '../settings/employee-type/EmployeeType.model.js';
 import MovementSetting from '../settings/movement-setting/MovementSetting.model.js';
 import { contextStore } from '../../config/contextStore.js';
-import { 
-  DEFAULT_DEPARTMENTS, 
-  DEFAULT_LEAVE_TYPES, 
-  DEFAULT_DESIGNATIONS, 
-  DEFAULT_EMPLOYEE_TYPES 
+import {
+  DEFAULT_DEPARTMENTS,
+  DEFAULT_LEAVE_TYPES,
+  DEFAULT_DESIGNATIONS,
+  DEFAULT_EMPLOYEE_TYPES
 } from '../../config/bootstrapData.js';
 
 const provisioningResolvers = {
@@ -102,10 +102,10 @@ const provisioningResolvers = {
       }
       const tenant = await Tenant.findById(id);
       if (!tenant) throw new Error('Tenant not found');
-      
+
       tenant.isActive = !tenant.isActive;
       await tenant.save();
-      
+
       return {
         ...tenant.toObject(),
         createdAt: tenant.createdAt ? tenant.createdAt.getTime().toString() : Date.now().toString()

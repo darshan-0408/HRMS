@@ -96,8 +96,8 @@ export default function EmployeeList() {
                   <td>{emp.mobile}</td>
                   <td><span className={`badge ${getStatusBadgeClass(emp.status)}`}>{formatStatus(emp.status)}</span></td>
                   <td style={{ textAlign: 'right', paddingRight: '16px' }}>
-                    <button 
-                      className="btn-icon flex items-center justify-center" 
+                    <button
+                      className="btn-icon flex items-center justify-center"
                       style={{ borderRadius: '50%', width: '36px', height: '36px', padding: 0 }}
                       onClick={() => navigate(`/employees/${emp._id}`)}
                       title="View Details"
@@ -113,11 +113,11 @@ export default function EmployeeList() {
           </table>
         </div>
 
-        <Pagination 
-          page={page} 
-          totalPages={totalPages} 
-          onPageChange={setPage} 
-          total={total} 
+        <Pagination
+          page={page}
+          totalPages={totalPages}
+          onPageChange={setPage}
+          total={total}
           pageSize={pageSize}
           onPageSizeChange={(newSize) => {
             setPageSize(newSize);

@@ -13,9 +13,9 @@ export default function Pagination({ page, totalPages, total, pageSize, onPageCh
       <div className={styles.leftSection}>
         <div className={styles.pageSizeWrapper}>
           <span className={styles.label}>Rows per page:</span>
-          <select 
-            className={styles.pageSizeSelect} 
-            value={pageSize} 
+          <select
+            className={styles.pageSizeSelect}
+            value={pageSize}
             onChange={(e) => onPageSizeChange(Number(e.target.value))}
           >
             {pageSizeOptions.map(opt => (

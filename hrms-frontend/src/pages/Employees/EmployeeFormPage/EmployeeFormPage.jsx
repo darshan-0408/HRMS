@@ -224,7 +224,7 @@ export default function EmployeeFormPage() {
       if (isEdit) await updateEmployee({ variables: { id, input } });
       else await createEmployee({ variables: { input } });
       navigate(isEdit ? `/employees/${id}` : '/employees');
-    } catch (err) { 
+    } catch (err) {
       const msg = err.message.toLowerCase();
       const errsMap = {};
       if (msg.includes('email')) errsMap.email = err.message;

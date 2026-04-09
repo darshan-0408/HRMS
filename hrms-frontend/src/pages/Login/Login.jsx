@@ -26,7 +26,7 @@ export default function Login() {
       return;
     }
     setLoading(true);
-    
+
     try {
       const { data } = await login({
         variables: {
@@ -36,7 +36,7 @@ export default function Login() {
       });
 
       const { token, user } = data.login;
-      
+
       localStorage.setItem('hrms_token', token);
       localStorage.setItem('tenant_id', user.tenant_id);
       localStorage.setItem('tenant_name', user.tenant?.name || 'University');

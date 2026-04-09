@@ -10,13 +10,13 @@ const userResolvers = {
       const filter = {
         tenant_id: currentUser.tenant_id
       };
-      
+
       // Hide super-admins and owners from standard management
       filter.role = { $nin: ['super-admin', 'owner'] };
 
       if (role) filter.role = role;
       if (isActive !== undefined) filter.isActive = isActive;
-      
+
       if (search) {
         const regex = new RegExp(search, 'i');
         filter.$or = [
@@ -34,7 +34,7 @@ const userResolvers = {
       };
     }
   },
-  
+
   Mutation: {
     updateUserRole: async (_, { id, role }, { currentUser }) => {
       if (!currentUser) throw new Error('Not authenticated');
@@ -92,10 +92,10 @@ const userResolvers = {
           tags: ['lifecycle', isActive ? 'reactivated' : 'relieved', 'status-change'],
           title: `Employee ${isActive ? 'Reactivated' : 'Relieved'} — ${emp.firstName} ${emp.lastName}`,
           description: `Status changed to ${isActive ? 'active' : 'inactive'} via User Management`,
-          metadata: { 
-            empId: emp.empId, 
-            source: 'User Management', 
-            [isActive ? 'reactivationDate' : 'relieveDate']: new Date().toISOString() 
+          metadata: {
+            empId: emp.empId,
+            source: 'User Management',
+            [isActive ? 'reactivationDate' : 'relieveDate']: new Date().toISOString()
           },
           sourceCollection: 'User',
           sourceDocumentId: updatedUser._id.toString(),

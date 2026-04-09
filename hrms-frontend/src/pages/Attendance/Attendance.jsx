@@ -50,7 +50,7 @@ export default function Attendance() {
     <div className={`page-wrapper ${styles.page}`}>
       <div className="page-header">
         <h2 className="page-title">Monthly Attendance</h2>
-        
+
         <div className={styles.monthSelector}>
           <button className="btn-icon" onClick={handlePrevMonth}><ChevronLeft size={20} /></button>
           <span className={styles.monthLabel}>{monthLabel(currentDate.month, currentDate.year)}</span>
@@ -106,13 +106,13 @@ export default function Attendance() {
                     </div>
                   </td>
                   <td className={`${styles.stickyCol2} text-muted`}>{emp.empId}</td>
-                  
+
                   {days.map(d => {
                     const record = emp.attendance.find(a => a.date === d.date.format('YYYY-MM-DD'));
                     const status = record?.status || 'absent';
                     const letter = getAttendanceLetter(status);
                     const color = getAttendanceColor(status);
-                    
+
                     return (
                       <td key={d.day} className={d.isWeekend ? styles.weekendCell : ''}>
                         <div className={styles.statusCell} style={{ color, backgroundColor: `${color}15` }}>

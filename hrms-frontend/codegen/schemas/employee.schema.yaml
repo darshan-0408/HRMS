@@ -162,7 +162,7 @@ fields:
   # --- Contact Details ---
   - name: secondaryEmail
     type: String
-  
+
   - name: secondaryContact
     type: String
 

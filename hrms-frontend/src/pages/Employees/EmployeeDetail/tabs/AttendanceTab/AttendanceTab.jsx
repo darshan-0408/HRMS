@@ -6,7 +6,7 @@ import { getCurrentMonthYear, monthLabel, getStatusBadgeClass, formatStatus } fr
 
 export default function AttendanceTab({ employeeId }) {
   const [currentDate, setCurrentDate] = useState(getCurrentMonthYear());
-  
+
   // Mock Fetch
   const attendanceData = useMemo(() => {
     return generateMockAttendance(employeeId, currentDate.year, currentDate.month);

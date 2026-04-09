@@ -71,10 +71,10 @@ export default function EmployeeDetail() {
           </div>
         </div>
         <div className={styles.topBarRight} style={{ position: 'relative' }}>
-          <button 
-            className="btn-icon" 
+          <button
+            className="btn-icon"
             onClick={() => setShowMenu(!showMenu)}
-            disabled={employee.status === 'inactive'} 
+            disabled={employee.status === 'inactive'}
             title={employee.status === 'inactive' ? 'Actions disabled for inactive employees' : ''}
             style={employee.status === 'inactive' ? { opacity: 0.5, cursor: 'not-allowed' } : {}}
           >

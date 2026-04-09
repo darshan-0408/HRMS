@@ -64,10 +64,10 @@ export default function EmployeeForm({ initialData, onSubmit, onCancel, id }) {
 
     const formData = new FormData(form);
     const data = Object.fromEntries(formData.entries());
-    
+
     // Add the bank details which are managed via state
     data.bankDetails = bankDetails;
-    
+
     onSubmit(data);
   };
 
@@ -390,8 +390,8 @@ export default function EmployeeForm({ initialData, onSubmit, onCancel, id }) {
             <div className={styles.formGrid}>
               <div className="form-group">
                 <label className="form-label">Account Type</label>
-                <select 
-                  className="form-input" 
+                <select
+                  className="form-input"
                   value={bankDetails[bankType].accountType}
                   onChange={(e) => handleBankChange('accountType', e.target.value)}
                 >
@@ -402,27 +402,27 @@ export default function EmployeeForm({ initialData, onSubmit, onCancel, id }) {
               </div>
               <div className="form-group">
                 <label className="form-label">Account Number</label>
-                <input 
-                  type="text" 
-                  className="form-input" 
+                <input
+                  type="text"
+                  className="form-input"
                   value={bankDetails[bankType].accountNo}
                   onChange={(e) => handleBankChange('accountNo', e.target.value)}
                 />
               </div>
               <div className="form-group">
                 <label className="form-label">Bank Name</label>
-                <input 
-                  type="text" 
-                  className="form-input" 
+                <input
+                  type="text"
+                  className="form-input"
                   value={bankDetails[bankType].bankName}
                   onChange={(e) => handleBankChange('bankName', e.target.value)}
                 />
               </div>
               <div className="form-group">
                 <label className="form-label">IFSC Code</label>
-                <input 
-                  type="text" 
-                  className="form-input" 
+                <input
+                  type="text"
+                  className="form-input"
                   value={bankDetails[bankType].ifsc}
                   onChange={(e) => handleBankChange('ifsc', e.target.value)}
                 />

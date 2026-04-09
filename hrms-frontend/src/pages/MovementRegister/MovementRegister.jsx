@@ -55,8 +55,8 @@ export default function MovementRegister() {
 
   // All filters sent to backend
   const { data, loading, refetch } = useQuery(GET_MOVEMENTS, {
-    variables: { 
-      page, 
+    variables: {
+      page,
       limit: pageSize,
       filters: {
         ...(filters.status && { status: filters.status }),

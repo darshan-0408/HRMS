@@ -15,24 +15,24 @@ const leaveApplicationSchema = new mongoose.Schema({
   document: { type: String },
   days: [leaveDaySchema],
   totalDays: { type: Number, required: true },
-  status: { 
-    type: String, 
-    enum: ['pending', 'approved', 'cancelled', 'rejected'], 
+  status: {
+    type: String,
+    enum: ['pending', 'approved', 'cancelled', 'rejected'],
     default: 'pending',
     index: true
   },
-  deptAdminApproval: { 
-    type: String, 
-    enum: ['pending', 'approved', 'rejected'], 
-    default: 'pending' 
+  deptAdminApproval: {
+    type: String,
+    enum: ['pending', 'approved', 'rejected'],
+    default: 'pending'
   },
-  adminApproval: { 
-    type: String, 
-    enum: ['pending', 'approved', 'rejected'], 
-    default: 'pending' 
+  adminApproval: {
+    type: String,
+    enum: ['pending', 'approved', 'rejected'],
+    default: 'pending'
   }
-}, { 
-  timestamps: { createdAt: 'created_at', updatedAt: 'updated_at' } 
+}, {
+  timestamps: { createdAt: 'created_at', updatedAt: 'updated_at' }
 });
 
 leaveApplicationSchema.plugin(tenantPlugin);

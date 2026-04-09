@@ -48,7 +48,7 @@ const leaveResolvers = {
             { empId: searchRegex }
           ]
         }).distinct('_id');
-        
+
         if (query.employeeId) {
           // already has employeeId filter, intersect
           query.employeeId = { $in: matchingEmps.filter(id => id.toString() === query.employeeId) };
@@ -86,7 +86,7 @@ const leaveResolvers = {
         .sort({ fromDate: -1 })
         .skip((page - 1) * limit)
         .limit(limit);
-      
+
       return {
         employees: items,
         total,
@@ -98,10 +98,10 @@ const leaveResolvers = {
       // First, ensure all existing leave types have a balance record for this employee
       const leaveTypes = await LeaveType.find({ isDeleted: { $ne: true } });
       const balances = await LeaveBalance.find({ employeeId });
-      
+
       const existingTypeIds = balances.map(b => b.leaveTypeId);
       const missingTypes = leaveTypes.filter(t => !existingTypeIds.includes(t._id.toString()));
-      
+
       if (missingTypes.length > 0) {
         // Find existing emp to inherited some values if needed or just use default
         const emp = await Employee.findOne({ $or: [{ _id: mongoose.isValidObjectId(employeeId) ? employeeId : null }, { empId: employeeId }] });
@@ -116,7 +116,7 @@ const leaveResolvers = {
         await LeaveBalance.insertMany(newBalances);
         return await LeaveBalance.find({ employeeId });
       }
-      
+
       return balances;
     },
   },
@@ -124,7 +124,7 @@ const leaveResolvers = {
   Mutation: {
     applyLeave: async (_, { input }) => {
       const { employeeId, leaveTypeId, fromDate, toDate, days, totalDays } = input;
-      
+
       // 1. Check for overlapping leaves
       const overlap = await LeaveApplication.findOne({
         employeeId,
@@ -134,17 +134,17 @@ const leaveResolvers = {
           { fromDate: { $lte: toDate }, toDate: { $gte: fromDate } }
         ]
       });
-      
+
       if (overlap) {
         throw new Error('Leave already applied for the selected dates');
       }
-      
+
       // 3. Validate holidays are not counted
       const holidaysInRange = await Holiday.find({
         date: { $gte: new Date(fromDate), $lte: new Date(toDate) },
         isDeleted: { $ne: true }
       });
-      
+
       const holidayDates = new Set(holidaysInRange.map(h => getLocalYYYYMMDD(h.date)));
 
       // Verify that days with dayType 'holiday' actually ARE holidays
@@ -167,7 +167,7 @@ const leaveResolvers = {
       if (!balance || balance.remaining < computedTotal) {
         throw new Error('Insufficient leave balance');
       }
-      
+
       // 4. Create application as APPROVED
       const app = new LeaveApplication({
         ...input,
@@ -223,7 +223,7 @@ const leaveResolvers = {
       if (app.status === 'cancelled' || app.status === 'rejected') {
         throw new Error('Only active leaves can be updated');
       }
-      
+
       const oldDays = app.totalDays;
       const sameType = true; // For now assuming same leave type.
 
@@ -233,13 +233,13 @@ const leaveResolvers = {
         isDeleted: { $ne: true }
       });
       const holidayDates = new Set(holidaysInRange.map(h => getLocalYYYYMMDD(h.date)));
-      
+
       const adjustedDays = days.map(d => {
         const dateStr = getLocalYYYYMMDD(d.date);
         if (holidayDates.has(dateStr)) return { ...d, dayType: 'holiday' };
         return d;
       });
-      
+
       const computedTotal = adjustedDays.reduce((acc, d) => {
         if (d.dayType === 'full') return acc + 1;
         if (d.dayType === 'halfMorning' || d.dayType === 'halfAfternoon') return acc + 0.5;
@@ -251,7 +251,7 @@ const leaveResolvers = {
       if (!balance || (balance.remaining + oldDays) < computedTotal) {
         throw new Error('Insufficient leave balance for this update');
       }
-      
+
       // Update app
       Object.assign(app, { fromDate, toDate, days: adjustedDays, totalDays: computedTotal });
       await app.save();
@@ -283,7 +283,7 @@ const leaveResolvers = {
       const app = await LeaveApplication.findById(id);
       if (!app) throw new Error('Leave application not found');
       if (app.status === 'cancelled') throw new Error('Leave already cancelled');
-      
+
       const oldStatus = app.status;
       app.status = 'cancelled';
       await app.save();
@@ -316,13 +316,13 @@ const leaveResolvers = {
     updateLeaveStatus: async (_, { id, status, role }) => {
       const app = await LeaveApplication.findById(id);
       if (!app) throw new Error('Leave application not found');
-      
+
       if (role === 'deptAdmin') {
         app.deptAdminApproval = status;
       } else if (role === 'admin') {
         app.adminApproval = status;
       }
-      
+
       // If both approved, set overall status to approved and deduct balance
       if (app.deptAdminApproval === 'approved' && app.adminApproval === 'approved') {
         if (app.status !== 'approved') {
@@ -336,7 +336,7 @@ const leaveResolvers = {
       } else if (app.deptAdminApproval === 'rejected' || app.adminApproval === 'rejected') {
         app.status = 'rejected';
       }
-      
+
       await app.save();
 
       // Emit status change event
