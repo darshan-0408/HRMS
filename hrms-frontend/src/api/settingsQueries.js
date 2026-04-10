@@ -3,7 +3,19 @@ import { gql } from './apollo.js';
 // ===== Departments =====
 export const GET_DEPARTMENTS = gql`
   query ListDepartments {
-    listDepartments { _id deptName shortName deptCode admin adminContact }
+    listDepartments {
+      _id deptName shortName deptCode admin adminContact hodUserId
+      hodUser { _id username email role }
+    }
+  }
+`;
+
+export const SET_DEPARTMENT_HOD = gql`
+  mutation SetDepartmentHOD($departmentId: ID!, $userId: ID) {
+    setDepartmentHOD(departmentId: $departmentId, userId: $userId) {
+      _id deptName hodUserId
+      hodUser { _id username email role }
+    }
   }
 `;
 export const CREATE_DEPARTMENT = gql`

@@ -29,8 +29,19 @@ const buildFilter = (filter = {}) => {
 
 const employeeResolvers = {
   Query: {
-    listEmployees: async (_, { filter, page = 1, limit = 20 }) => {
+    listEmployees: async (_, { filter, page = 1, limit = 20 }, { currentUser }) => {
       const query = buildFilter(filter);
+
+      // RBAC: member sees only their own employee record
+      if (currentUser?.role === 'member' && currentUser?.employee_id) {
+        query._id = currentUser.employee_id;
+      }
+
+      // RBAC: HOD sees only their department's employees
+      if (currentUser?.role === 'hod' && currentUser?.departmentId) {
+        query.departmentId = currentUser.departmentId;
+      }
+
       const skip = (page - 1) * limit;
       const [employees, total] = await Promise.all([
         Employee.find(query).sort({ createdAt: -1 }).skip(skip).limit(limit),
@@ -44,8 +55,17 @@ const employeeResolvers = {
       };
     },
     getEmployee: async (_, { id }) => Employee.findById(id),
-    countEmployees: async (_, { filter }) => {
+    countEmployees: async (_, { filter }, { currentUser }) => {
       const query = buildFilter(filter);
+
+      // RBAC scoping for count as well
+      if (currentUser?.role === 'member' && currentUser?.employee_id) {
+        query._id = currentUser.employee_id;
+      }
+      if (currentUser?.role === 'hod' && currentUser?.departmentId) {
+        query.departmentId = currentUser.departmentId;
+      }
+
       return Employee.countDocuments(query);
     },
   },

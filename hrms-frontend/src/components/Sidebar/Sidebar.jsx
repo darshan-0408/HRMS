@@ -4,16 +4,7 @@ import {
   LayoutDashboard, Users, CalendarCheck, ArrowRightLeft,
   Clock, CheckSquare, Settings, ChevronRight, Building2, Shield, CalendarDays
 } from 'lucide-react';
-
-const navItems = [
-  { label: 'Dashboard', icon: LayoutDashboard, path: '/' },
-  { label: 'Employees', icon: Users, path: '/employees' },
-  { label: 'Leave Applications', icon: CalendarCheck, path: '/leave-applications' },
-  { label: 'Movement Register', icon: ArrowRightLeft, path: '/movement-register' },
-  { label: 'Attendance', icon: Clock, path: '/attendance' },
-  { label: 'Holidays', icon: CalendarDays, path: '/holidays' },
-  { label: 'Approvals', icon: CheckSquare, path: '/approvals' },
-];
+import { useCurrentUser, ROLE_LABELS } from '../../utils/useCurrentUser';
 
 const saasNavItems = [
   { label: 'Platform Overview', icon: LayoutDashboard, path: '/' },
@@ -23,20 +14,62 @@ const settingsItem = { label: 'Settings', icon: Settings, path: '/settings' };
 
 export default function Sidebar({ isCollapsed, onToggle }) {
   const location = useLocation();
+  const user = useCurrentUser();
 
   const isActive = (path) => {
     if (path === '/') return location.pathname === '/';
     return location.pathname.startsWith(path);
   };
 
-  const userData = JSON.parse(localStorage.getItem('user_data') || '{}');
-  const userRole = userData.role || 'admin';
-  const isSuperAdmin = userRole === 'super-admin';
-  const displayName = userData.username || 'Admin';
-  let displayRole = 'Member';
-  if (userRole === 'super-admin') displayRole = 'Platform Owner';
-  else if (userRole === 'owner') displayRole = 'Tenant Owner';
-  else if (userRole === 'admin') displayRole = 'College Admin';
+  // Build nav items based on role
+  const getNavItems = () => {
+    if (user.isSuperAdmin) return saasNavItems;
+
+    if (user.isMember) {
+      const memberItems = [
+        {
+          label: 'My Profile',
+          icon: Users,
+          path: user.employeeId ? `/employees/${user.employeeId}` : '/employees'
+        },
+        { label: 'Leave Applications', icon: CalendarCheck, path: '/leave-applications' },
+        { label: 'Movement Register', icon: ArrowRightLeft, path: '/movement-register' },
+      ];
+      return memberItems;
+    }
+
+    if (user.isHOD) {
+      return [
+        { label: 'Dashboard', icon: LayoutDashboard, path: '/' },
+        { label: 'Employees', icon: Users, path: '/employees' },
+        { label: 'Leave Applications', icon: CalendarCheck, path: '/leave-applications' },
+        { label: 'Movement Register', icon: ArrowRightLeft, path: '/movement-register' },
+        { label: 'Approvals', icon: CheckSquare, path: '/approvals' },
+      ];
+    }
+
+    // Admin / Owner — full access
+    return [
+      { label: 'Dashboard', icon: LayoutDashboard, path: '/' },
+      { label: 'Employees', icon: Users, path: '/employees' },
+      { label: 'Leave Applications', icon: CalendarCheck, path: '/leave-applications' },
+      { label: 'Movement Register', icon: ArrowRightLeft, path: '/movement-register' },
+      { label: 'Attendance', icon: Clock, path: '/attendance' },
+      { label: 'Holidays', icon: CalendarDays, path: '/holidays' },
+      { label: 'Approvals', icon: CheckSquare, path: '/approvals' },
+    ];
+  };
+
+  const navItems = getNavItems();
+  const showSettings = user.canAccessSettings;
+
+  // For member, check active state differently (employee path includes ID)
+  const checkActive = (path) => {
+    if (user.isMember && path.startsWith('/employees/')) {
+      return location.pathname.startsWith('/employees/');
+    }
+    return isActive(path);
+  };
 
   return (
     <aside className={`${styles.sidebar} ${isCollapsed ? styles.collapsed : ''}`}>
@@ -53,24 +86,24 @@ export default function Sidebar({ isCollapsed, onToggle }) {
 
       {/* Nav */}
       <nav className={styles.nav}>
-        <p className={styles.navGroup}>{isSuperAdmin ? 'Platform Management' : 'Main Menu'}</p>
+        <p className={styles.navGroup}>{user.isSuperAdmin ? 'Platform Management' : 'Main Menu'}</p>
         <ul className={styles.navList}>
-          {(isSuperAdmin ? saasNavItems : navItems).map(({ label, icon: Icon, path }) => (
+          {navItems.map(({ label, icon: Icon, path }) => (
             <li key={path}>
               <NavLink
                 to={path}
-                className={`${styles.navItem} ${isActive(path) ? styles.navItemActive : ''}`}
+                className={`${styles.navItem} ${checkActive(path) ? styles.navItemActive : ''}`}
                 title={isCollapsed ? label : ''}
               >
                 <Icon size={18} className={styles.navIcon} />
                 <span className={styles.navLabel}>{label}</span>
-                {isActive(path) && <ChevronRight size={14} className={styles.navChevron} />}
+                {checkActive(path) && <ChevronRight size={14} className={styles.navChevron} />}
               </NavLink>
             </li>
           ))}
         </ul>
 
-        {!isSuperAdmin && (
+        {showSettings && (
           <>
             <div className={styles.divider} />
             <p className={styles.navGroup}>System</p>
@@ -94,10 +127,10 @@ export default function Sidebar({ isCollapsed, onToggle }) {
       {/* Bottom */}
       <div className={styles.sidebarBottom}>
         <div className={styles.adminBadge}>
-          <div className={styles.adminAvatar}>{displayName[0]?.toUpperCase()}</div>
+          <div className={styles.adminAvatar}>{user.username[0]?.toUpperCase()}</div>
           <div>
-            <p className={styles.adminName}>{displayName}</p>
-            <p className={styles.adminRole}>{displayRole}</p>
+            <p className={styles.adminName}>{user.username}</p>
+            <p className={styles.adminRole}>{user.displayRole}</p>
           </div>
         </div>
       </div>

@@ -12,6 +12,7 @@ export default gql`
     endTime: String
     reason: String
     status: String
+    hodApproval: String
     reqDate: String
   }
 
@@ -53,5 +54,6 @@ export default gql`
     createMovement(input: CreateMovementInput!): Movement!
     updateMovement(id: ID!, input: UpdateMovementInput!): Movement!
     cancelMovement(id: ID!): Movement!
+    updateMovementStatus(id: ID!, status: String!): Movement!
   }
 `;

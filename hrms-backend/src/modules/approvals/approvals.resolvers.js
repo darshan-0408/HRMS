@@ -4,9 +4,14 @@ import Employee from '../employee/Employee.model.js';
 import Department from '../settings/department/Department.model.js';
 import LeaveType from '../settings/leave-type/LeaveType.model.js';
 
-async function getFilteredEmployeeIds(search, department) {
+async function getFilteredEmployeeIds(search, department, currentUser) {
   let searchIds = null;
   let deptIds = null;
+
+  // RBAC: HOD can only see their department's approvals
+  if (currentUser?.role === 'hod' && currentUser?.departmentId) {
+    deptIds = await Employee.find({ departmentId: currentUser.departmentId, isDeleted: false }).distinct('_id');
+  }
 
   if (search) {
     const regex = new RegExp(search, 'i');
@@ -22,22 +27,35 @@ async function getFilteredEmployeeIds(search, department) {
   if (department) {
     const dept = await Department.findOne({ deptName: department });
     if (!dept) return [];
-    deptIds = await Employee.find({ departmentId: dept._id }).distinct('_id');
+    const filterDeptIds = await Employee.find({ departmentId: dept._id }).distinct('_id');
+    if (deptIds) {
+      // Intersect with HOD dept filter
+      const hodSet = new Set(deptIds.map(id => id.toString()));
+      deptIds = filterDeptIds.filter(id => hodSet.has(id.toString()));
+    } else {
+      deptIds = filterDeptIds;
+    }
   }
 
   if (searchIds && deptIds) {
     const deptSet = new Set(deptIds.map(id => id.toString()));
     return searchIds.filter(id => deptSet.has(id.toString()));
   }
-  return searchIds || deptIds || null;
+  if (searchIds) return deptIds ? searchIds.filter(id => deptIds.map(d => d.toString()).includes(id.toString())) : searchIds;
+  return deptIds || null;
 }
 
 const approvalsResolvers = {
   Query: {
-    approvals: async (_, { filters = {}, page = 1, limit = 10 }) => {
+    approvals: async (_, { filters = {}, page = 1, limit = 10 }, { currentUser }) => {
       const { search, department, status, approvalType } = filters;
 
-      const empIds = await getFilteredEmployeeIds(search, department);
+      // Members cannot access approvals
+      if (currentUser?.role === 'member') {
+        return { data: [], total: 0, page, totalPages: 0 };
+      }
+
+      const empIds = await getFilteredEmployeeIds(search, department, currentUser);
       // If filters produced zero matching employees, return empty
       if (empIds !== null && empIds.length === 0) {
         return { data: [], total: 0, page, totalPages: 0 };
@@ -157,6 +175,7 @@ const approvalsResolvers = {
             endTime: mr.endTime,
             reason: mr.reason,
             status: mr.status,
+            hodApproval: mr.hodApproval || 'pending',
             reqDate: item.requestedDate,
           };
         }

@@ -2,7 +2,7 @@ import styles from './LeaveApplications.module.css';
 import { useState, useMemo } from 'react';
 import { Search, Filter, Calendar, AlertCircle } from 'lucide-react';
 import dayjs from 'dayjs';
-import utc from 'dayjs/plugin/utc';
+import utc from 'dayjs/plugin/utc';;
 dayjs.extend(utc);
 import { useQuery, useMutation } from '../../api/apollo.js';
 import { GET_LEAVE_APPLICATIONS, UPDATE_LEAVE, CANCEL_LEAVE, UPDATE_LEAVE_STATUS } from '../../api/leaveQueries';
@@ -12,10 +12,13 @@ import Pagination from '../../components/Pagination';
 import LeaveDetailsSlider from '../../components/LeaveDetailsSlider/LeaveDetailsSlider';
 import MonthPicker from '../../components/MonthPicker/MonthPicker';
 import Modal from '../../components/Modal';
+import { useCurrentUser } from '../../utils/useCurrentUser';
 
 const DEFAULT_PAGE_SIZE = 10;
 
 export default function LeaveApplications() {
+  const user = useCurrentUser();
+
   const [searchTerm, setSearchTerm] = useState('');
   const [filters, setFilters] = useState({ department: '', status: '', month: dayjs().format('YYYY-MM') });
   const [page, setPage] = useState(1);
@@ -35,8 +38,9 @@ export default function LeaveApplications() {
     variables: {
       filter: {
         ...(filters.status && { status: filters.status }),
-        ...(filters.department && { department: filters.department }),
-        ...(searchTerm && { search: searchTerm }),
+        // Only send department filter for non-member (HOD dept is auto-scoped by backend)
+        ...(!user.isMember && filters.department && { department: filters.department }),
+        ...(!user.isMember && searchTerm && { search: searchTerm }),
         ...(filters.month && { fromDate: { $regex: `^${filters.month}` } }),
       },
       page,
@@ -54,8 +58,8 @@ export default function LeaveApplications() {
     onError: (err) => alert(err.message)
   });
 
-  const [updateStatus] = useMutation(UPDATE_LEAVE_STATUS, {
-    onCompleted: () => { refetch(); },
+  const [updateStatus, { loading: approving }] = useMutation(UPDATE_LEAVE_STATUS, {
+    onCompleted: () => { setIsSliderOpen(false); refetch(); },
     onError: (err) => alert(err.message)
   });
 
@@ -64,7 +68,6 @@ export default function LeaveApplications() {
   const totalItems = appData?.listLeaveApplications?.total || 0;
   const totalPages = appData?.listLeaveApplications?.totalPages || 1;
 
-  // Data is already filtered by backend — no client-side filtering needed
   const filteredData = applications;
 
   const handleRowClick = (leave) => {
@@ -76,7 +79,7 @@ export default function LeaveApplications() {
     setUpdateForm({
       fromDate: leave.fromDate.split('T')[0],
       toDate: leave.toDate.split('T')[0],
-      days: JSON.parse(JSON.stringify(leave.days)) // Deep copy
+      days: JSON.parse(JSON.stringify(leave.days))
     });
     setIsUpdateModalOpen(true);
   };
@@ -107,31 +110,53 @@ export default function LeaveApplications() {
     });
   };
 
+  // HOD approves leave at dept level; admin/owner sends both
+  const handleApprove = async (leave) => {
+    const role = user.isHOD ? 'deptAdmin' : 'admin';
+    await updateStatus({ variables: { id: leave._id, status: 'approved', role } });
+  };
+
+  const handleReject = async (leave) => {
+    const role = user.isHOD ? 'deptAdmin' : 'admin';
+    await updateStatus({ variables: { id: leave._id, status: 'rejected', role } });
+  };
+
+  // Determine if the current user can approve/reject leaves
+  // Members cannot approve; HODs and admins can
+  const canApprove = user.canApproveAsHOD || user.canApproveAsAdmin;
+
   return (
     <div className="page-wrapper">
       <div className="page-header">
         <h2 className="page-title">Leave Applications</h2>
       </div>
 
-      {/* Toolbar */}
+      {/* Toolbar — hidden search/dept filter for member since backend auto-scopes */}
       <div className={styles.toolbar}>
-        <div className="search-wrapper">
-          <Search size={16} />
-          <input
-            type="text"
-            className="search-input"
-            placeholder="Search employee or ID..."
-            value={searchTerm}
-            onChange={(e) => { setSearchTerm(e.target.value); setPage(1); }}
-          />
-        </div>
+        {!user.isMember && (
+          <div className="search-wrapper">
+            <Search size={16} />
+            <input
+              type="text"
+              className="search-input"
+              placeholder="Search employee or ID..."
+              value={searchTerm}
+              onChange={(e) => { setSearchTerm(e.target.value); setPage(1); }}
+            />
+          </div>
+        )}
 
         <div className="filter-bar">
           <div className={styles.filterIcon}><Filter size={16} /> Filters</div>
-          <select className="filter-select" value={filters.department} onChange={(e) => { setFilters({...filters, department: e.target.value}); setPage(1); }}>
-            <option value="">All Departments</option>
-            {departments.map(d => <option key={d._id} value={d.deptName}>{d.deptName}</option>)}
-          </select>
+
+          {/* Department filter: hidden for member (self-scoped) and HOD (backend-scoped) */}
+          {!user.isMember && !user.isHOD && (
+            <select className="filter-select" value={filters.department} onChange={(e) => { setFilters({...filters, department: e.target.value}); setPage(1); }}>
+              <option value="">All Departments</option>
+              {departments.map(d => <option key={d._id} value={d.deptName}>{d.deptName}</option>)}
+            </select>
+          )}
+
           <select className="filter-select" value={filters.status} onChange={(e) => setFilters({...filters, status: e.target.value})}>
             <option value="">All Statuses</option>
             <option value="pending">Pending</option>
@@ -157,8 +182,8 @@ export default function LeaveApplications() {
                 <th>Leave Type</th>
                 <th>Leave Date(s)</th>
                 <th>Days Req</th>
-                <th>Dept Admin</th>
-                <th>Admin</th>
+                {!user.isMember && <th>Dept Admin</th>}
+                {!user.isMember && <th>Admin</th>}
                 <th>Status</th>
               </tr>
             </thead>
@@ -178,8 +203,8 @@ export default function LeaveApplications() {
                     <td><span className="font-medium text-primary">{leave.leaveType?.leaveName}</span></td>
                     <td>{dayjs(leave.fromDate).format('DD MMM')} - {dayjs(leave.toDate).format('DD MMM YYYY')}</td>
                     <td>{leave.totalDays}</td>
-                    <td><span className={`badge ${getStatusBadgeClass(leave.deptAdminApproval)}`}>{formatStatus(leave.deptAdminApproval)}</span></td>
-                    <td><span className={`badge ${getStatusBadgeClass(leave.adminApproval)}`}>{formatStatus(leave.adminApproval)}</span></td>
+                    {!user.isMember && <td><span className={`badge ${getStatusBadgeClass(leave.deptAdminApproval)}`}>{formatStatus(leave.deptAdminApproval)}</span></td>}
+                    {!user.isMember && <td><span className={`badge ${getStatusBadgeClass(leave.adminApproval)}`}>{formatStatus(leave.adminApproval)}</span></td>}
                     <td><span className={`badge ${getStatusBadgeClass(leave.status)}`}>{formatStatus(leave.status)}</span></td>
                   </tr>
                 ))
@@ -192,14 +217,19 @@ export default function LeaveApplications() {
         <Pagination page={page} totalPages={totalPages} total={totalItems} pageSize={pageSize} onPageChange={setPage} onPageSizeChange={(newSize) => { setPageSize(newSize); setPage(1); }} />
       </div>
 
-      {/* Detail Slider */}
+      {/* Detail Slider — showActions only for member (own leaves) or admin/hod (approvals) */}
       <LeaveDetailsSlider
         isOpen={isSliderOpen}
         onClose={() => setIsSliderOpen(false)}
         leave={selectedLeave}
-        showActions={true}
+        showActions={user.isMember}
+        showApprovalActions={canApprove}
         onUpdate={openUpdateModal}
         onCancel={() => setIsCancelModalOpen(true)}
+        onApprove={handleApprove}
+        onReject={handleReject}
+        approving={approving}
+        currentUserRole={user.role}
       />
 
       {/* Update Modal */}

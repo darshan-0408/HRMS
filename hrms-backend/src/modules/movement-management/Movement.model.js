@@ -9,6 +9,8 @@ const MovementSchema = new mongoose.Schema(
     endTime: { type: String, required: true }, // HH:mm
     reason: { type: String, required: true },
     status: { type: String, enum: ['pending', 'approved', 'rejected', 'cancelled'], default: 'pending' },
+    // HOD-level approval for movement (single-level: HOD is final, admin can override)
+    hodApproval: { type: String, enum: ['pending', 'approved', 'rejected'], default: 'pending' },
   },
   { timestamps: true }
 );

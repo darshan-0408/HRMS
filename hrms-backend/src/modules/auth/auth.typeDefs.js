@@ -9,6 +9,8 @@ const authTypeDefs = gql`
     tenant_id: ID
     tenant: Tenant
     requiresPasswordChange: Boolean
+    employeeId: ID
+    departmentId: ID
   }
 
   type Tenant {

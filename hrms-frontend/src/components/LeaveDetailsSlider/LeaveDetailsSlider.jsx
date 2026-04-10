@@ -1,5 +1,5 @@
 import styles from './LeaveDetailsSlider.module.css';
-import { X, MoreVertical, Edit, Trash2 } from 'lucide-react';
+import { X, MoreVertical, Edit, Trash2, CheckCircle, XCircle } from 'lucide-react';
 import dayjs from 'dayjs';
 import utc from 'dayjs/plugin/utc';
 import { getStatusBadgeClass, formatStatus } from '../../utils';
@@ -13,13 +13,27 @@ export default function LeaveDetailsSlider({
   leave,
   onUpdate,
   onCancel,
-  showActions = false
+  showActions = false,       // member edit/cancel actions
+  showApprovalActions = false, // HOD/admin approve/reject actions
+  onApprove,
+  onReject,
+  approving = false,
+  currentUserRole = 'admin'
 }) {
   const [showMenu, setShowMenu] = useState(false);
 
   if (!isOpen || !leave) return null;
 
   const emp = leave.employee;
+  const isPending = leave.status === 'pending';
+  const isCancelled = leave.status === 'cancelled';
+  const isAlreadyFinal = leave.status === 'approved' || leave.status === 'rejected';
+
+  // HOD can only approve if deptAdminApproval is still pending
+  const hodCanAct = currentUserRole === 'hod' && leave.deptAdminApproval === 'pending' && !isCancelled;
+  // Admin/owner can act if adminApproval is still pending (or can override)
+  const adminCanAct = ['admin', 'owner'].includes(currentUserRole) && leave.adminApproval !== 'approved' && !isCancelled;
+  const canActNow = showApprovalActions && (hodCanAct || adminCanAct);
 
   return (
     <div className={`${styles.overlay} ${isOpen ? styles.overlayOpen : ''}`} onClick={onClose}>
@@ -38,10 +52,10 @@ export default function LeaveDetailsSlider({
               <div style={{ position: 'relative' }}>
                 <button
                   className="btn-icon"
-                  onClick={() => leave.status !== 'cancelled' && setShowMenu(!showMenu)}
-                  disabled={leave.status === 'cancelled'}
-                  style={leave.status === 'cancelled' ? { opacity: 0.35, cursor: 'not-allowed' } : {}}
-                  title={leave.status === 'cancelled' ? 'Actions unavailable for cancelled leave' : ''}
+                  onClick={() => isCancelled ? null : setShowMenu(!showMenu)}
+                  disabled={isCancelled}
+                  style={isCancelled ? { opacity: 0.35, cursor: 'not-allowed' } : {}}
+                  title={isCancelled ? 'Actions unavailable for cancelled leave' : ''}
                 >
                   <MoreVertical size={20} />
                 </button>
@@ -104,6 +118,40 @@ export default function LeaveDetailsSlider({
               </div>
             )}
           </div>
+
+          {/* Approval Actions for HOD / Admin */}
+          {canActNow && (
+            <div className={styles.section}>
+              <h4 className={styles.sectionTitle}>
+                {currentUserRole === 'hod' ? 'Department Approval' : 'Admin Decision'}
+              </h4>
+              <div style={{ display: 'flex', gap: '12px', marginTop: '8px' }}>
+                <button
+                  className="btn btn-primary"
+                  style={{ flex: 1, background: '#16a34a', borderColor: '#16a34a', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px' }}
+                  onClick={() => onApprove(leave)}
+                  disabled={approving}
+                >
+                  <CheckCircle size={16} />
+                  {approving ? 'Processing...' : 'Approve'}
+                </button>
+                <button
+                  className="btn btn-primary"
+                  style={{ flex: 1, background: '#dc2626', borderColor: '#dc2626', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px' }}
+                  onClick={() => onReject(leave)}
+                  disabled={approving}
+                >
+                  <XCircle size={16} />
+                  {approving ? 'Processing...' : 'Reject'}
+                </button>
+              </div>
+              {currentUserRole === 'hod' && (
+                <p style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: '8px', textAlign: 'center' }}>
+                  Your approval will be reviewed by admin for final decision.
+                </p>
+              )}
+            </div>
+          )}
 
           {/* Daily Breakdown Table */}
           <div className={styles.section}>

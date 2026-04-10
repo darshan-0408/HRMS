@@ -11,6 +11,8 @@ export const LOGIN_MUTATION = gql`
         role
         requiresPasswordChange
         tenant_id
+        employeeId
+        departmentId
         tenant {
           _id
           name
@@ -30,6 +32,8 @@ export const GET_ME = gql`
       role
       requiresPasswordChange
       tenant_id
+      employeeId
+      departmentId
       tenant {
         _id
         name

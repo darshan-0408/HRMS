@@ -24,12 +24,14 @@ const authResolvers = {
         throw new Error('Invalid credentials');
       }
 
-      // Generate JWT
+      // Generate JWT with employee_id and departmentId for RBAC
       const token = jwt.sign(
         {
           userId: user._id,
           tenant_id: user.tenant_id?._id || null, // Handle Super Admin
-          role: user.role
+          role: user.role,
+          employee_id: user.employee_id || null,
+          departmentId: user.departmentId || null,
         },
         process.env.JWT_SECRET || 'secret',
         { expiresIn: '1d' }
@@ -40,7 +42,9 @@ const authResolvers = {
         user: {
           ...user.toObject(),
           tenant_id: user.tenant_id?._id || null,
-          tenant: user.tenant_id || null
+          tenant: user.tenant_id || null,
+          employeeId: user.employee_id || null,
+          departmentId: user.departmentId || null,
         }
       };
     },
@@ -71,7 +75,9 @@ const authResolvers = {
       return {
         ...user.toObject(),
         tenant_id: user.tenant_id?._id || null,
-        tenant: user.tenant_id || null
+        tenant: user.tenant_id || null,
+        employeeId: user.employee_id || null,
+        departmentId: user.departmentId || null,
       };
     },
   },

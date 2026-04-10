@@ -4,13 +4,14 @@ import { Search, Filter, ArrowRightLeft, CheckCircle, XCircle, AlertCircle, Cloc
 import dayjs from 'dayjs';
 import utc from 'dayjs/plugin/utc';
 import { useQuery, useMutation } from '../../api/apollo.js';
-import { GET_MOVEMENTS, UPDATE_MOVEMENT, CANCEL_MOVEMENT } from '../../api/movementQueries.js';
+import { GET_MOVEMENTS, UPDATE_MOVEMENT, CANCEL_MOVEMENT, UPDATE_MOVEMENT_STATUS } from '../../api/movementQueries.js';
 import { GET_DEPARTMENTS } from '../../api/settingsQueries.js';
 import { getStatusBadgeClass, formatStatus } from '../../utils';
 import Pagination from '../../components/Pagination';
 import MonthPicker from '../../components/MonthPicker/MonthPicker';
 import MovementDetailsSlider from '../../components/MovementDetailsSlider/MovementDetailsSlider';
 import Modal from '../../components/Modal';
+import { useCurrentUser } from '../../utils/useCurrentUser';
 
 dayjs.extend(utc);
 
@@ -28,6 +29,8 @@ function Toast({ message, type, onDone }) {
 }
 
 export default function MovementRegister() {
+  const user = useCurrentUser();
+
   const [searchTerm, setSearchTerm] = useState('');
   const [filters, setFilters] = useState({ department: '', status: '', month: dayjs().format('YYYY-MM') });
   const [page, setPage] = useState(1);
@@ -60,9 +63,10 @@ export default function MovementRegister() {
       limit: pageSize,
       filters: {
         ...(filters.status && { status: filters.status }),
-        ...(filters.department && { department: filters.department }),
+        // Department filter hidden for member/HOD (backend auto-scopes)
+        ...(!user.isMember && !user.isHOD && filters.department && { department: filters.department }),
         ...(filters.month && { month: filters.month }),
-        ...(searchTerm && { search: searchTerm }),
+        ...(!user.isMember && searchTerm && { search: searchTerm }),
       }
     },
     fetchPolicy: 'cache-and-network'
@@ -92,6 +96,15 @@ export default function MovementRegister() {
       setCancelCandidate(null);
       showToast(err.message, 'error');
     }
+  });
+
+  const [updateMovementStatus, { loading: approving }] = useMutation(UPDATE_MOVEMENT_STATUS, {
+    onCompleted: () => {
+      setDrawerOpen(false);
+      refetch();
+      showToast('Movement status updated!', 'success');
+    },
+    onError: err => showToast(err.message, 'error')
   });
 
   const movements = data?.movements?.data || [];
@@ -132,6 +145,16 @@ export default function MovementRegister() {
     }
   };
 
+  const handleApprove = async (movement) => {
+    await updateMovementStatus({ variables: { id: movement._id, status: 'approved' } });
+  };
+
+  const handleReject = async (movement) => {
+    await updateMovementStatus({ variables: { id: movement._id, status: 'rejected' } });
+  };
+
+  const canApprove = user.canApproveAsHOD || user.canApproveAsAdmin;
+
   return (
     <div className="page-wrapper">
       {toasts.length > 0 && (
@@ -145,23 +168,31 @@ export default function MovementRegister() {
       </div>
 
       <div className={styles.toolbar}>
-        <div className="search-wrapper">
-          <Search size={16} />
-          <input
-            type="text"
-            className="search-input"
-            placeholder="Search employee or ID..."
-            value={searchTerm}
-            onChange={(e) => { setSearchTerm(e.target.value); setPage(1); }}
-          />
-        </div>
+        {/* Search: hidden for member */}
+        {!user.isMember && (
+          <div className="search-wrapper">
+            <Search size={16} />
+            <input
+              type="text"
+              className="search-input"
+              placeholder="Search employee or ID..."
+              value={searchTerm}
+              onChange={(e) => { setSearchTerm(e.target.value); setPage(1); }}
+            />
+          </div>
+        )}
 
         <div className="filter-bar">
           <div className={styles.filterIcon}><Filter size={16} /> Filters</div>
-          <select className="filter-select" value={filters.department} onChange={(e) => { setFilters({...filters, department: e.target.value}); setPage(1); }}>
-            <option value="">All Departments</option>
-            {departments.map(d => <option key={d._id} value={d.deptName}>{d.deptName}</option>)}
-          </select>
+
+          {/* Department filter: hidden for member and HOD (backend-scoped) */}
+          {!user.isMember && !user.isHOD && (
+            <select className="filter-select" value={filters.department} onChange={(e) => { setFilters({...filters, department: e.target.value}); setPage(1); }}>
+              <option value="">All Departments</option>
+              {departments.map(d => <option key={d._id} value={d.deptName}>{d.deptName}</option>)}
+            </select>
+          )}
+
           <select className="filter-select" value={filters.status} onChange={(e) => { setFilters({...filters, status: e.target.value}); setPage(1); }}>
             <option value="">All Statuses</option>
             <option value="pending">Pending</option>
@@ -186,12 +217,13 @@ export default function MovementRegister() {
                 <th>Movement Date</th>
                 <th>Movement Time</th>
                 <th>Reason</th>
+                {!user.isMember && <th>HOD Approval</th>}
                 <th>Status</th>
               </tr>
             </thead>
             <tbody>
               {loading ? (
-                 <tr><td colSpan="6" style={{textAlign:'center', padding: '24px'}}>Loading...</td></tr>
+                 <tr><td colSpan="7" style={{textAlign:'center', padding: '24px'}}>Loading...</td></tr>
               ) : movements.length > 0 ? (
                 movements.map((movement) => (
                   <tr key={movement._id} className="clickable" onClick={() => handleRowClick(movement)}>
@@ -204,13 +236,14 @@ export default function MovementRegister() {
                     </td>
                     <td className="font-medium text-primary">{dayjs.utc(movement.movementDate).local().format('DD MMM YYYY')}</td>
                     <td className="font-medium">{movement.movementTime}</td>
-                    <td className="truncate" style={{ maxWidth: '250px' }} title={movement.reason}>{movement.reason}</td>
+                    <td className="truncate" style={{ maxWidth: '200px' }} title={movement.reason}>{movement.reason}</td>
+                    {!user.isMember && <td><span className={`badge ${getStatusBadgeClass(movement.hodApproval)}`}>{formatStatus(movement.hodApproval)}</span></td>}
                     <td><span className={`badge ${getStatusBadgeClass(movement.status)}`}>{formatStatus(movement.status)}</span></td>
                   </tr>
                 ))
               ) : (
                 <tr>
-                  <td colSpan="6">
+                  <td colSpan="7">
                     <div className="empty-state">
                       <ArrowRightLeft size={32} />
                       <p>No movement registers found matching your criteria.</p>
@@ -228,9 +261,14 @@ export default function MovementRegister() {
         isOpen={drawerOpen}
         onClose={() => setDrawerOpen(false)}
         movement={selectedMovement}
-        showActions={true}
+        showActions={user.isMember}
+        showApprovalActions={canApprove}
         onUpdate={handleUpdateClick}
         onCancel={handleCancelClick}
+        onApprove={handleApprove}
+        onReject={handleReject}
+        approving={approving}
+        currentUserRole={user.role}
       />
 
       <Modal isOpen={isUpdateOpen} onClose={() => setIsUpdateOpen(false)} title="Update Movement Time" size="md" footer={null}>

@@ -20,14 +20,40 @@ const leaveResolvers = {
     getLeaveApplication: async (_, { id }) => {
       return await LeaveApplication.findById(id);
     },
-    listLeaveApplications: async (_, { filter = {}, page = 1, limit = 10 }) => {
+    listLeaveApplications: async (_, { filter = {}, page = 1, limit = 10 }, { currentUser }) => {
       let query = { isDeleted: { $ne: true } };
+
+      // RBAC: member sees only their own leaves
+      if (currentUser?.role === 'member' && currentUser?.employee_id) {
+        query.employeeId = currentUser.employee_id.toString();
+      }
+
+      // RBAC: HOD sees only their department's leaves
+      if (currentUser?.role === 'hod' && currentUser?.departmentId) {
+        const deptEmpIds = await Employee.find({
+          departmentId: currentUser.departmentId,
+          isDeleted: false
+        }).distinct('_id');
+        const deptEmpStrIds = deptEmpIds.map(id => id.toString());
+        query.employeeId = { $in: deptEmpStrIds };
+      }
 
       // Status filter
       if (filter.status) query.status = filter.status;
 
-      // Employee ID filter
-      if (filter.employeeId) query.employeeId = filter.employeeId;
+      // Employee ID filter (only if not already overridden by RBAC)
+      if (filter.employeeId && !currentUser?.role?.match(/^(member)$/)) {
+        if (query.employeeId?.$in) {
+          // HOD: intersect with existing dept filter
+          if (query.employeeId.$in.includes(filter.employeeId)) {
+            query.employeeId = filter.employeeId;
+          } else {
+            return { employees: [], total: 0, page, totalPages: 0 };
+          }
+        } else if (typeof query.employeeId !== 'string') {
+          query.employeeId = filter.employeeId;
+        }
+      }
 
       // Fix month regex filter for Date fields
       if (filter.fromDate && typeof filter.fromDate === 'object' && filter.fromDate.$regex) {
@@ -49,11 +75,19 @@ const leaveResolvers = {
           ]
         }).distinct('_id');
 
-        if (query.employeeId) {
-          // already has employeeId filter, intersect
-          query.employeeId = { $in: matchingEmps.filter(id => id.toString() === query.employeeId) };
+        const matchingEmpStrs = matchingEmps.map(id => id.toString());
+
+        if (query.employeeId?.$in) {
+          // Intersect with HOD dept filter
+          const existingSet = new Set(query.employeeId.$in.map(id => id.toString()));
+          query.employeeId = { $in: matchingEmpStrs.filter(id => existingSet.has(id)) };
+        } else if (typeof query.employeeId === 'string') {
+          // Member: already scoped, check if match
+          if (!matchingEmpStrs.includes(query.employeeId)) {
+            return { employees: [], total: 0, page, totalPages: 0 };
+          }
         } else {
-          query.employeeId = { $in: matchingEmps.map(id => id.toString()) };
+          query.employeeId = { $in: matchingEmpStrs };
         }
       }
 
@@ -65,7 +99,7 @@ const leaveResolvers = {
           const deptEmpStrIds = deptEmpIds.map(id => id.toString());
 
           if (query.employeeId?.$in) {
-            // Intersect with existing employee filter (from search)
+            // Intersect with existing employee filter (from search or HOD)
             const existingSet = new Set(query.employeeId.$in.map(id => id.toString()));
             query.employeeId = { $in: deptEmpStrIds.filter(id => existingSet.has(id)) };
           } else if (query.employeeId && typeof query.employeeId === 'string') {
@@ -103,9 +137,6 @@ const leaveResolvers = {
       const missingTypes = leaveTypes.filter(t => !existingTypeIds.includes(t._id.toString()));
 
       if (missingTypes.length > 0) {
-        // Find existing emp to inherited some values if needed or just use default
-        const emp = await Employee.findOne({ $or: [{ _id: mongoose.isValidObjectId(employeeId) ? employeeId : null }, { empId: employeeId }] });
-
         const newBalances = missingTypes.map(t => ({
           employeeId,
           leaveTypeId: t._id.toString(),
@@ -122,8 +153,9 @@ const leaveResolvers = {
   },
 
   Mutation: {
-    applyLeave: async (_, { input }) => {
+    applyLeave: async (_, { input }, { currentUser }) => {
       const { employeeId, leaveTypeId, fromDate, toDate, days, totalDays } = input;
+      const callerRole = currentUser?.role || 'admin';
 
       // 1. Check for overlapping leaves
       const overlap = await LeaveApplication.findOne({
@@ -162,28 +194,50 @@ const leaveResolvers = {
         return acc; // weekend and holiday -> 0
       }, 0);
 
-      // Check balance again with computedTotal
+      // Check balance
       const balance = await LeaveBalance.findOne({ employeeId, leaveTypeId });
       if (!balance || balance.remaining < computedTotal) {
         throw new Error('Insufficient leave balance');
       }
 
-      // 4. Create application as APPROVED
+      // Determine status based on caller role
+      let status, deptAdminApproval, adminApproval;
+
+      if (callerRole === 'admin' || callerRole === 'owner') {
+        // Admin/Owner applying = fully auto-approved
+        status = 'approved';
+        deptAdminApproval = 'approved';
+        adminApproval = 'approved';
+      } else if (callerRole === 'hod') {
+        // HOD applying for their dept employee = HOD-approved, needs admin final approval
+        status = 'pending';
+        deptAdminApproval = 'approved';
+        adminApproval = 'pending';
+      } else {
+        // Member applying = all pending
+        status = 'pending';
+        deptAdminApproval = 'pending';
+        adminApproval = 'pending';
+      }
+
+      // 4. Create application
       const app = new LeaveApplication({
         ...input,
         days: adjustedDays,
         totalDays: computedTotal,
-        status: 'approved',
-        deptAdminApproval: 'approved',
-        adminApproval: 'approved'
+        status,
+        deptAdminApproval,
+        adminApproval,
       });
       await app.save();
 
-      // 5. Immediate Balance Deduction
-      await LeaveBalance.findOneAndUpdate(
-        { employeeId, leaveTypeId },
-        { $inc: { consumed: computedTotal, remaining: -computedTotal } }
-      );
+      // 5. Balance Deduction only if fully approved
+      if (status === 'approved') {
+        await LeaveBalance.findOneAndUpdate(
+          { employeeId, leaveTypeId },
+          { $inc: { consumed: computedTotal, remaining: -computedTotal } }
+        );
+      }
 
       // Emit leave events
       const leaveType = await LeaveType.findById(leaveTypeId);
@@ -194,24 +248,26 @@ const leaveResolvers = {
         eventAction: 'leave.applied',
         tags: ['leave', 'applied', leaveTypeName.toLowerCase().replace(/\s+/g, '-')],
         title: `${leaveTypeName} Applied (${computedTotal} day${computedTotal !== 1 ? 's' : ''})`,
-        description: `From ${fromDate} to ${toDate}. Auto-approved.`,
-        metadata: { leaveTypeId, leaveTypeName, fromDate, toDate, totalDays: computedTotal },
+        description: `From ${fromDate} to ${toDate}. Status: ${status}.`,
+        metadata: { leaveTypeId, leaveTypeName, fromDate, toDate, totalDays: computedTotal, callerRole },
         sourceCollection: 'LeaveApplication',
         sourceDocumentId: app._id,
         effectiveDate: new Date(fromDate),
       });
-      emitEvent({
-        employeeId,
-        eventType: 'leave',
-        eventAction: 'leave.approved',
-        tags: ['leave', 'approved', 'balance-change', leaveTypeName.toLowerCase().replace(/\s+/g, '-')],
-        title: `${leaveTypeName} Approved (${computedTotal} day${computedTotal !== 1 ? 's' : ''})`,
-        description: `Balance deducted: ${computedTotal} days`,
-        metadata: { leaveTypeId, totalDays: computedTotal, balanceAfter: balance.remaining - computedTotal },
-        sourceCollection: 'LeaveApplication',
-        sourceDocumentId: app._id,
-        effectiveDate: new Date(fromDate),
-      });
+      if (status === 'approved') {
+        emitEvent({
+          employeeId,
+          eventType: 'leave',
+          eventAction: 'leave.approved',
+          tags: ['leave', 'approved', 'balance-change', leaveTypeName.toLowerCase().replace(/\s+/g, '-')],
+          title: `${leaveTypeName} Approved (${computedTotal} day${computedTotal !== 1 ? 's' : ''})`,
+          description: `Balance deducted: ${computedTotal} days`,
+          metadata: { leaveTypeId, totalDays: computedTotal, balanceAfter: balance.remaining - computedTotal },
+          sourceCollection: 'LeaveApplication',
+          sourceDocumentId: app._id,
+          effectiveDate: new Date(fromDate),
+        });
+      }
 
       return app;
     },
@@ -225,7 +281,6 @@ const leaveResolvers = {
       }
 
       const oldDays = app.totalDays;
-      const sameType = true; // For now assuming same leave type.
 
       // Validate holidays
       const holidaysInRange = await Holiday.find({
@@ -248,19 +303,23 @@ const leaveResolvers = {
 
       // Validation logic: check if remaining + old > new
       const balance = await LeaveBalance.findOne({ employeeId: app.employeeId, leaveTypeId: app.leaveTypeId });
-      if (!balance || (balance.remaining + oldDays) < computedTotal) {
-        throw new Error('Insufficient leave balance for this update');
+      if (app.status === 'approved') {
+        if (!balance || (balance.remaining + oldDays) < computedTotal) {
+          throw new Error('Insufficient leave balance for this update');
+        }
       }
 
       // Update app
       Object.assign(app, { fromDate, toDate, days: adjustedDays, totalDays: computedTotal });
       await app.save();
 
-      // Adjust balance: restore old, deduct new
-      await LeaveBalance.findOneAndUpdate(
-        { employeeId: app.employeeId, leaveTypeId: app.leaveTypeId },
-        { $inc: { consumed: computedTotal - oldDays, remaining: oldDays - computedTotal } }
-      );
+      // Adjust balance only if app is approved
+      if (app.status === 'approved') {
+        await LeaveBalance.findOneAndUpdate(
+          { employeeId: app.employeeId, leaveTypeId: app.leaveTypeId },
+          { $inc: { consumed: computedTotal - oldDays, remaining: oldDays - computedTotal } }
+        );
+      }
 
       // Emit update event
       emitEvent({
@@ -313,18 +372,38 @@ const leaveResolvers = {
       return app;
     },
 
-    updateLeaveStatus: async (_, { id, status, role }) => {
+    updateLeaveStatus: async (_, { id, status, role }, { currentUser }) => {
+      if (!currentUser) throw new Error('Not authenticated');
+
       const app = await LeaveApplication.findById(id);
       if (!app) throw new Error('Leave application not found');
 
-      if (role === 'deptAdmin') {
+      // Server-side role validation: determine which approval field to update based on JWT role
+      const userRole = currentUser.role;
+      let approvalField;
+
+      if (userRole === 'hod') {
+        approvalField = 'deptAdmin';
+      } else if (userRole === 'admin' || userRole === 'owner') {
+        approvalField = role || 'admin'; // admin can act as either
+      } else {
+        throw new Error('You do not have permission to approve/reject leaves');
+      }
+
+      if (approvalField === 'deptAdmin') {
         app.deptAdminApproval = status;
-      } else if (role === 'admin') {
+      } else if (approvalField === 'admin') {
         app.adminApproval = status;
       }
 
-      // If both approved, set overall status to approved and deduct balance
-      if (app.deptAdminApproval === 'approved' && app.adminApproval === 'approved') {
+      // Determine overall status
+      if (app.adminApproval === 'rejected' || app.deptAdminApproval === 'rejected') {
+        // Any rejection = final rejected
+        if (app.status !== 'rejected') {
+          app.status = 'rejected';
+        }
+      } else if (app.deptAdminApproval === 'approved' && app.adminApproval === 'approved') {
+        // Both approved = final approved, deduct balance
         if (app.status !== 'approved') {
           app.status = 'approved';
           // Deduct from balance
@@ -333,9 +412,8 @@ const leaveResolvers = {
             { $inc: { consumed: app.totalDays, remaining: -app.totalDays } }
           );
         }
-      } else if (app.deptAdminApproval === 'rejected' || app.adminApproval === 'rejected') {
-        app.status = 'rejected';
       }
+      // else stays pending
 
       await app.save();
 
@@ -349,8 +427,8 @@ const leaveResolvers = {
         eventAction: action,
         tags,
         title: `Leave ${app.status.charAt(0).toUpperCase() + app.status.slice(1)} (${app.totalDays} days)`,
-        description: `${role} ${status}. Overall status: ${app.status}`,
-        metadata: { role, roleDecision: status, overallStatus: app.status, totalDays: app.totalDays },
+        description: `${approvalField} ${status}. Overall status: ${app.status}`,
+        metadata: { role: approvalField, roleDecision: status, overallStatus: app.status, totalDays: app.totalDays },
         sourceCollection: 'LeaveApplication',
         sourceDocumentId: app._id,
         effectiveDate: app.fromDate,

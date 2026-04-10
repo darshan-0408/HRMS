@@ -7,6 +7,7 @@ import { LIST_EMPLOYEES } from '../../../api/employeeQueries';
 import { GET_DEPARTMENTS } from '../../../api/settingsQueries';
 import { getStatusBadgeClass, formatStatus } from '../../../utils';
 import Pagination from '../../../components/Pagination';
+import { useCurrentUser } from '../../../utils/useCurrentUser';
 
 export default function EmployeeList() {
   const navigate = useNavigate();
@@ -14,6 +15,7 @@ export default function EmployeeList() {
   const [filters, setFilters] = useState({ departmentId: '', status: 'active' });
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
+  const user = useCurrentUser();
 
   const { data, loading, error } = useQuery(LIST_EMPLOYEES, {
     variables: {
@@ -44,9 +46,11 @@ export default function EmployeeList() {
     <div className="page-wrapper">
       <div className="page-header">
         <h2 className="page-title">Employees</h2>
-        <button className="btn btn-primary" onClick={() => navigate('/employees/add')}>
-          <Plus size={16} /> Add Employee
-        </button>
+        {user.canManageEmployees && (
+          <button className="btn btn-primary" onClick={() => navigate('/employees/add')}>
+            <Plus size={16} /> Add Employee
+          </button>
+        )}
       </div>
 
       <div className="card" style={{ padding: 0 }}>

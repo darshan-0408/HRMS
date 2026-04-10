@@ -8,6 +8,8 @@ const departmentTypeDefs = gql`
     deptCode: String
     admin: String
     adminContact: String
+    hodUserId: ID
+    hodUser: User
     isDeleted: Boolean
     createdAt: String
     updatedAt: String
@@ -39,6 +41,7 @@ const departmentTypeDefs = gql`
     updateDepartment(id: ID!, input: UpdateDepartmentInput!): Department!
     deleteDepartment(id: ID!): Department!
     restoreDepartment(id: ID!): Department!
+    setDepartmentHOD(departmentId: ID!, userId: ID): Department!
   }
 `;
 

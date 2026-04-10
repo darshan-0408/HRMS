@@ -8,6 +8,8 @@ const DepartmentSchema = new mongoose.Schema(
     deptCode: { type: String, trim: true },
     admin: { type: String, trim: true },
     adminContact: { type: String, trim: true },
+    // Reference to the User who is the HOD of this department
+    hodUserId: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
     isDeleted: { type: Boolean, default: false },
   },
   { timestamps: true }

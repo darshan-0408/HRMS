@@ -6,7 +6,7 @@ const UserSchema = new mongoose.Schema(
     username: { type: String, required: true, trim: true },
     email: { type: String, required: true, lowercase: true, trim: true },
     password: { type: String, required: true },
-    role: { type: String, enum: ['super-admin', 'owner', 'admin', 'member'], default: 'member' },
+    role: { type: String, enum: ['super-admin', 'owner', 'admin', 'hod', 'member'], default: 'member' },
     requiresPasswordChange: { type: Boolean, default: false },
     tenant_id: {
       type: mongoose.Schema.Types.ObjectId,
@@ -15,6 +15,8 @@ const UserSchema = new mongoose.Schema(
     },
     // Reference to the employee profile if applicable
     employee_id: { type: mongoose.Schema.Types.ObjectId, ref: 'Employee' },
+    // Department that this HOD manages (used for role-based data scoping)
+    departmentId: { type: mongoose.Schema.Types.ObjectId, ref: 'Department' },
     isActive: { type: Boolean, default: true },
   },
   {

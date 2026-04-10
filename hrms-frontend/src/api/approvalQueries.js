@@ -53,6 +53,7 @@ export const GET_APPROVALS = gql`
           endTime
           reason
           status
+          hodApproval
           reqDate
         }
       }

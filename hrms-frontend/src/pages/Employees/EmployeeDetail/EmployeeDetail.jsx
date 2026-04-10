@@ -5,6 +5,7 @@ import { ArrowLeft, UserMinus, Edit, MoreVertical } from 'lucide-react';
 import { useQuery, useMutation } from '../../../api/apollo.js';
 import { GET_EMPLOYEE, DELETE_EMPLOYEE } from '../../../api/employeeQueries';
 import { getStatusBadgeClass, formatStatus } from '../../../utils';
+import { useCurrentUser } from '../../../utils/useCurrentUser';
 
 import SummaryTab from './tabs/SummaryTab/SummaryTab';
 import AttendanceTab from './tabs/AttendanceTab/AttendanceTab';
@@ -17,6 +18,7 @@ export default function EmployeeDetail() {
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState('summary');
   const [showMenu, setShowMenu] = useState(false);
+  const user = useCurrentUser();
 
   const { data, loading, error } = useQuery(GET_EMPLOYEE, {
     variables: { id },
@@ -41,6 +43,15 @@ export default function EmployeeDetail() {
     }
   };
 
+  // Member viewing their own profile: isSelfView
+  const isSelfView = user.isMember && user.employeeId === id;
+  // Only admin/owner can manage employees (edit/relieve)
+  const canManage = user.canManageEmployees && employee.status === 'active';
+  // Show back arrow only if user can navigate to employee list
+  const showBackArrow = !user.isMember;
+  // HOD can view but not manage
+  const isHODView = user.isHOD;
+
   const tabs = [
     { id: 'summary', label: 'Summary' },
     { id: 'attendance', label: 'Attendance' },
@@ -54,9 +65,11 @@ export default function EmployeeDetail() {
       {/* Top Bar */}
       <div className={styles.topBar}>
         <div className={styles.topBarLeft}>
-          <button className="btn-icon" onClick={() => navigate('/employees')} title="Back to list">
-            <ArrowLeft size={18} />
-          </button>
+          {showBackArrow && (
+            <button className="btn-icon" onClick={() => navigate('/employees')} title="Back to list">
+              <ArrowLeft size={18} />
+            </button>
+          )}
           <div className="avatar avatar-lg">{displayName.charAt(0)}</div>
           <div className={styles.empInfo}>
             <div className={styles.empNameRow}>
@@ -71,24 +84,26 @@ export default function EmployeeDetail() {
           </div>
         </div>
         <div className={styles.topBarRight} style={{ position: 'relative' }}>
-          <button
-            className="btn-icon"
-            onClick={() => setShowMenu(!showMenu)}
-            disabled={employee.status === 'inactive'}
-            title={employee.status === 'inactive' ? 'Actions disabled for inactive employees' : ''}
-            style={employee.status === 'inactive' ? { opacity: 0.5, cursor: 'not-allowed' } : {}}
-          >
-            <MoreVertical size={20} />
-          </button>
-          {showMenu && employee.status === 'active' && (
-            <div className="dropdown-menu" style={{ display: 'flex', flexDirection: 'column' }}>
-              <button className="dropdown-item" onClick={() => { setShowMenu(false); navigate(`/employees/${id}/edit`); }}>
-                <Edit size={16} /> Edit User
+          {canManage && (
+            <>
+              <button
+                className="btn-icon"
+                onClick={() => setShowMenu(!showMenu)}
+                title="Actions"
+              >
+                <MoreVertical size={20} />
               </button>
-              <button className="dropdown-item danger" onClick={() => { setShowMenu(false); handleRelieve(); }}>
-                <UserMinus size={16} /> Relieve Employee
-              </button>
-            </div>
+              {showMenu && (
+                <div className="dropdown-menu" style={{ display: 'flex', flexDirection: 'column' }}>
+                  <button className="dropdown-item" onClick={() => { setShowMenu(false); navigate(`/employees/${id}/edit`); }}>
+                    <Edit size={16} /> Edit User
+                  </button>
+                  <button className="dropdown-item danger" onClick={() => { setShowMenu(false); handleRelieve(); }}>
+                    <UserMinus size={16} /> Relieve Employee
+                  </button>
+                </div>
+              )}
+            </>
           )}
         </div>
       </div>

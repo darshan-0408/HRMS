@@ -10,12 +10,37 @@ function timeToMinutes(timeStr) {
   return h * 60 + m;
 }
 
+function formatMovementResult(obj) {
+  return {
+    _id: obj._id,
+    empId: obj.employeeId?.empId,
+    empName: obj.employeeId ? `${obj.employeeId.firstName} ${obj.employeeId.lastName}` : 'Unknown',
+    department: obj.employeeId?.departmentId?.deptName || 'Unknown',
+    movementDate: obj.movementDate.toISOString().split('T')[0],
+    movementTime: `${obj.startTime} - ${obj.endTime}`,
+    startTime: obj.startTime,
+    endTime: obj.endTime,
+    reason: obj.reason,
+    status: obj.status,
+    hodApproval: obj.hodApproval || 'pending',
+    reqDate: obj.createdAt.toISOString().split('T')[0],
+  };
+}
+
 const movementResolvers = {
   Query: {
-    movements: async (_, { filters, page, limit }) => {
+    movements: async (_, { filters, page, limit }, { currentUser }) => {
       const query = {};
       if (filters?.status) query.status = filters.status;
       if (filters?.employeeId) query.employeeId = filters.employeeId;
+
+      // RBAC: member sees only self, HOD sees only their dept
+      if (currentUser?.role === 'member' && currentUser?.employee_id) {
+        query.employeeId = currentUser.employee_id;
+      } else if (currentUser?.role === 'hod' && currentUser?.departmentId) {
+        const deptEmpIds = await Employee.find({ departmentId: currentUser.departmentId, isDeleted: false }).distinct('_id');
+        query.employeeId = { ...(query.employeeId || {}), $in: deptEmpIds };
+      }
 
       // Month filter (YYYY-MM)
       if (filters?.month) {
@@ -78,6 +103,7 @@ const movementResolvers = {
           endTime: d.endTime,
           reason: d.reason,
           status: d.status,
+          hodApproval: d.hodApproval || 'pending',
           reqDate: d.createdAt.toISOString().split('T')[0],
         };
       });
@@ -103,6 +129,7 @@ const movementResolvers = {
           endTime: d.endTime,
           reason: d.reason,
           status: d.status,
+          hodApproval: d.hodApproval || 'pending',
           reqDate: d.createdAt.toISOString().split('T')[0],
         };
       });
@@ -111,7 +138,7 @@ const movementResolvers = {
     }
   },
   Mutation: {
-    createMovement: async (_, { input }) => {
+    createMovement: async (_, { input }, { currentUser }) => {
       const setting = await MovementSetting.findOne().sort({ createdAt: -1 });
       if (!setting) throw new Error('Movement settings not configured.');
 
@@ -168,7 +195,24 @@ const movementResolvers = {
         throw new Error(`Maximum movement limit reached for this ${setting.limitFrequency} period.`);
       }
 
-      const status = setting.autoApprovalEnabled ? 'approved' : 'pending';
+      // Determine status based on caller role and auto-approval setting
+      const callerRole = currentUser?.role || 'admin';
+      let status = 'pending';
+      let hodApproval = 'pending';
+
+      if (callerRole === 'admin' || callerRole === 'owner') {
+        // Admin/Owner applying = auto-approved
+        status = 'approved';
+        hodApproval = 'approved';
+      } else if (callerRole === 'hod') {
+        // HOD applying for their dept employee = auto-approved
+        status = 'approved';
+        hodApproval = 'approved';
+      } else if (setting.autoApprovalEnabled) {
+        status = 'approved';
+        hodApproval = 'approved';
+      }
+      // else member: status stays 'pending', hodApproval stays 'pending'
 
       const m = await Movement.create({
         employeeId: input.employeeId,
@@ -177,13 +221,13 @@ const movementResolvers = {
         endTime: input.endTime,
         reason: input.reason,
         status,
+        hodApproval,
       });
 
       const d = await Movement.findById(m._id).populate({ path: 'employeeId', populate: { path: 'departmentId' } });
       const obj = d.toObject();
 
       // Emit movement events
-      const empName = obj.employeeId ? `${obj.employeeId.firstName} ${obj.employeeId.lastName}` : 'Unknown';
       emitEvent({
         employeeId: input.employeeId,
         eventType: 'movement',
@@ -203,7 +247,7 @@ const movementResolvers = {
           eventAction: 'movement.approved',
           tags: ['movement', 'approved'],
           title: `Movement Auto-Approved (${input.startTime} - ${input.endTime})`,
-          description: `Auto-approved per movement settings`,
+          description: `Auto-approved by ${callerRole}`,
           metadata: { movementDate: input.movementDate, startTime: input.startTime, endTime: input.endTime },
           sourceCollection: 'Movement',
           sourceDocumentId: m._id,
@@ -214,7 +258,7 @@ const movementResolvers = {
       return {
           _id: obj._id,
           empId: obj.employeeId?.empId,
-          empName,
+          empName: obj.employeeId ? `${obj.employeeId.firstName} ${obj.employeeId.lastName}` : 'Unknown',
           department: obj.employeeId?.departmentId?.deptName || 'Unknown',
           movementDate: obj.movementDate.toISOString().split('T')[0],
           movementTime: `${obj.startTime} - ${obj.endTime}`,
@@ -222,6 +266,7 @@ const movementResolvers = {
           endTime: obj.endTime,
           reason: obj.reason,
           status: obj.status,
+          hodApproval: obj.hodApproval || 'pending',
           reqDate: obj.createdAt.toISOString().split('T')[0],
       };
     },
@@ -265,6 +310,7 @@ const movementResolvers = {
           startTime: obj.startTime,
           endTime: obj.endTime,
           movementTime: `${obj.startTime} - ${obj.endTime}`,
+          hodApproval: obj.hodApproval || 'pending',
       };
     },
     cancelMovement: async (_, { id }) => {
@@ -287,8 +333,64 @@ const movementResolvers = {
         });
       }
 
-      return { _id: m._id, status: m.status };
-    }
+      return { _id: m._id, status: m.status, hodApproval: m.hodApproval || 'pending' };
+    },
+
+    updateMovementStatus: async (_, { id, status }, { currentUser }) => {
+      if (!currentUser) throw new Error('Not authenticated');
+
+      const m = await Movement.findById(id);
+      if (!m) throw new Error('Movement not found');
+
+      if (m.status === 'cancelled') throw new Error('Cannot update a cancelled movement');
+
+      const role = currentUser.role;
+
+      if (role === 'hod') {
+        // HOD approval is final for movements
+        m.hodApproval = status;
+        m.status = status; // approved or rejected
+      } else if (role === 'admin' || role === 'owner') {
+        // Admin can override any decision
+        m.hodApproval = status;
+        m.status = status;
+      } else {
+        throw new Error('You do not have permission to approve/reject movements');
+      }
+
+      await m.save();
+
+      // Emit status event
+      emitEvent({
+        employeeId: m.employeeId,
+        eventType: 'movement',
+        eventAction: `movement.${status}`,
+        tags: ['movement', status],
+        title: `Movement ${status.charAt(0).toUpperCase() + status.slice(1)} by ${role}`,
+        description: `${role} ${status} the movement`,
+        metadata: { role, status },
+        sourceCollection: 'Movement',
+        sourceDocumentId: id,
+        effectiveDate: m.movementDate,
+      });
+
+      const d = await Movement.findById(id).populate({ path: 'employeeId', populate: { path: 'departmentId' } });
+      const obj = d.toObject();
+      return {
+        _id: obj._id,
+        empId: obj.employeeId?.empId,
+        empName: obj.employeeId ? `${obj.employeeId.firstName} ${obj.employeeId.lastName}` : 'Unknown',
+        department: obj.employeeId?.departmentId?.deptName || 'Unknown',
+        movementDate: obj.movementDate.toISOString().split('T')[0],
+        movementTime: `${obj.startTime} - ${obj.endTime}`,
+        startTime: obj.startTime,
+        endTime: obj.endTime,
+        reason: obj.reason,
+        status: obj.status,
+        hodApproval: obj.hodApproval || 'pending',
+        reqDate: obj.createdAt.toISOString().split('T')[0],
+      };
+    },
   }
 };
 
