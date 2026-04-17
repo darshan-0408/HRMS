@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { useLazyQuery } from '../../../api/apollo';
 import { HOLIDAY_CALENDAR_REPORT } from '../../../api/reportQueries';
-import PlayArrowIcon from '@mui/icons-material/PlayArrow';
+import { Play } from 'lucide-react';
 import dayjs from 'dayjs';
 import styles from '../Reports.module.css';
 
@@ -65,7 +65,7 @@ export default function HolidayCalendarReport({ onData, autoRun, onAutoRunConsum
           </select>
         </div>
         <button className={styles.runBtn} onClick={handleRun} disabled={loading}>
-          <PlayArrowIcon style={{ fontSize: 16, marginRight: 6 }} /> {loading ? 'Loading…' : 'Run Report'}
+          <Play size={16} style={{ marginRight: 6 }} /> {loading ? 'Loading…' : 'Run Report'}
         </button>
       </div>
 

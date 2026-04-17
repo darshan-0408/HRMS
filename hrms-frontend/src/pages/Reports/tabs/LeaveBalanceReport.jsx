@@ -3,8 +3,7 @@ import { useLazyQuery, useQuery } from '../../../api/apollo';
 import { LEAVE_BALANCE_REPORT } from '../../../api/reportQueries';
 import { GET_DEPARTMENTS, GET_EMP_CATEGORIES, GET_LEAVE_TYPES } from '../../../api/settingsQueries';
 import EmployeeNameCell from '../components/EmployeeNameCell';
-import PlayArrowIcon from '@mui/icons-material/PlayArrow';
-import ClearIcon from '@mui/icons-material/Clear';
+import { Play, X } from 'lucide-react';
 import styles from '../Reports.module.css';
 
 const cap = (s) => s ? s.charAt(0).toUpperCase() + s.slice(1).toLowerCase() : '';
@@ -123,7 +122,7 @@ export default function LeaveBalanceReport({ onData, autoRun, onAutoRunConsumed 
           </select>
         </div>
         <button className={styles.runBtn} onClick={handleRun} disabled={loading}>
-          <PlayArrowIcon style={{ fontSize: 16, marginRight: 6 }} /> {loading ? 'Loading…' : 'Run Report'}
+          <Play size={16} style={{ marginRight: 6 }} /> {loading ? 'Loading…' : 'Run Report'}
         </button>
       </div>
 
@@ -134,7 +133,7 @@ export default function LeaveBalanceReport({ onData, autoRun, onAutoRunConsumed 
             return (
               <span key={id} style={{ fontSize: 11, background: '#e0e7ff', color: '#3730a3', padding: '3px 8px', borderRadius: 12, display: 'flex', alignItems: 'center', gap: 4 }}>
                 {lt?.leaveName || id}
-                <button onClick={() => toggleLeaveType(id)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#3730a3', fontSize: 14, lineHeight: 1 }}><ClearIcon style={{ fontSize: 12 }} /></button>
+                <button onClick={() => toggleLeaveType(id)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#3730a3', fontSize: 14, lineHeight: 1 }}><X size={12} /></button>
               </span>
             );
           })}

@@ -3,7 +3,7 @@ import { useLazyQuery, useQuery } from '../../../api/apollo';
 import { MONTHLY_LEAVE_REPORT } from '../../../api/reportQueries';
 import { GET_DEPARTMENTS, GET_LEAVE_TYPES } from '../../../api/settingsQueries';
 import EmployeeNameCell from '../components/EmployeeNameCell';
-import PlayArrowIcon from '@mui/icons-material/PlayArrow';
+import { Play } from 'lucide-react';
 import dayjs from 'dayjs';
 import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
 import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs';
@@ -152,7 +152,7 @@ export default function MonthlyLeaveReport({ onData, autoRun, onAutoRunConsumed 
               </select>
             </div>
             <button className={styles.runBtn} onClick={handleRun} disabled={loading}>
-              <PlayArrowIcon style={{ fontSize: 16, marginRight: 6 }} /> {loading ? 'Loading…' : 'Run Report'}
+              <Play size={16} style={{ marginRight: 6 }} /> {loading ? 'Loading…' : 'Run Report'}
             </button>
           </div>
 

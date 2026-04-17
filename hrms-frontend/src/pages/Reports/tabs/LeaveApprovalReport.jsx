@@ -4,8 +4,7 @@ import { LEAVE_APPROVAL_REPORT } from '../../../api/reportQueries';
 import { GET_DEPARTMENTS, GET_EMP_CATEGORIES } from '../../../api/settingsQueries';
 import EmployeeNameCell from '../components/EmployeeNameCell';
 import MonthPicker from '../../../components/MonthPicker/MonthPicker';
-import PlayArrowIcon from '@mui/icons-material/PlayArrow';
-import SearchIcon from '@mui/icons-material/Search';
+import { Play, Search } from 'lucide-react';
 import dayjs from 'dayjs';
 import styles from '../Reports.module.css';
 
@@ -139,7 +138,7 @@ export default function LeaveApprovalReport({ onData, autoRun, onAutoRunConsumed
           </select>
         </div>
         <button className={styles.runBtn} onClick={handleRun} disabled={loading}>
-          <PlayArrowIcon style={{ fontSize: 16, marginRight: 6 }} /> {loading ? 'Loading…' : 'Run Report'}
+          <Play size={16} style={{ marginRight: 6 }} /> {loading ? 'Loading…' : 'Run Report'}
         </button>
       </div>
 
@@ -152,7 +151,7 @@ export default function LeaveApprovalReport({ onData, autoRun, onAutoRunConsumed
               <span className={styles.tableSearchCount}>{rows.length} of {allRows.length}</span>
             )}
             <div className={styles.tableSearchWrap}>
-              <SearchIcon style={{ fontSize: 18 }} className={styles.tableSearchIcon} />
+              <Search size={18} className={styles.tableSearchIcon} />
               <input
                 type="text"
                 className={styles.tableSearchInput}
