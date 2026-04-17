@@ -1,6 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Download, ChevronDown, FileText, FileSpreadsheet, Eye } from 'lucide-react';
-import ArrowBackIcon from '@mui/icons-material/ArrowBack';
+import { Download, ChevronDown, FileText, FileSpreadsheet, Eye, ArrowLeft } from 'lucide-react';
 import { useQuery } from '../../api/apollo';
 import { GET_INSTITUTION_SETTINGS } from '../../api/settingsQueries';
 import useExcelDownload from './hooks/useExcelDownload';
@@ -104,7 +103,7 @@ export default function ReportWindow({ reportConfig, reportPayload, onBack, chil
       {/* Window header */}
       <div className={styles.windowHeader}>
         <button className={styles.backBtn} onClick={onBack} title="Back to Reports">
-          <ArrowBackIcon style={{ fontSize: 20, color: '#475569' }} />
+          <ArrowLeft size={20} color="#475569" />
         </button>
         <h1 className={styles.windowTitle}>{reportConfig.title}</h1>
 
