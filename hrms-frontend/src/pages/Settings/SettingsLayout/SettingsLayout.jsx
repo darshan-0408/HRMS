@@ -27,7 +27,7 @@ export default function SettingsLayout() {
   ];
 
   return (
-    <div className={`page-wrapper ${styles.container}`}>
+    <div className={styles.container}>
       <div className={styles.layout}>
         {/* Sidebar Nav */}
         <aside className={styles.sidebar}>

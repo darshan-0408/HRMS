@@ -11,6 +11,39 @@ import { GET_LEAVE_TYPES } from '../../../../../api/settingsQueries';
 import { getStatusBadgeClass, formatStatus } from '../../../../../utils';
 import Modal from '../../../../../components/Modal';
 import LeaveDetailsSlider from '../../../../../components/LeaveDetailsSlider/LeaveDetailsSlider';
+import TableSkeleton from '../../../../../components/TableSkeleton/TableSkeleton';
+import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
+import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs';
+import { MobileDatePicker } from '@mui/x-date-pickers/MobileDatePicker';
+import { ThemeProvider, createTheme } from '@mui/material/styles';
+
+const muiTheme = createTheme({
+  palette: { primary: { main: '#3b82f6' } },
+  typography: { fontFamily: 'inherit' },
+  components: {
+    MuiOutlinedInput: {
+      styleOverrides: {
+        root: {
+          borderRadius: '6px',
+          backgroundColor: 'transparent',
+          '& .MuiOutlinedInput-notchedOutline': { border: 'none' },
+          '&:hover .MuiOutlinedInput-notchedOutline': { border: 'none' },
+          '&.Mui-focused .MuiOutlinedInput-notchedOutline': { border: 'none', boxShadow: 'none' },
+          '&:hover': { backgroundColor: '#eff6ff' },
+          '&.Mui-focused': { backgroundColor: '#dbeafe' },
+          transition: 'background-color 0.2s ease',
+        }
+      }
+    },
+    MuiInputBase: {
+      styleOverrides: {
+        root: {
+          '&.Mui-focused': { outline: 'none', boxShadow: 'none' }
+        }
+      }
+    }
+  }
+});
 
 dayjs.extend(isBetween);
 dayjs.extend(utc);
@@ -25,11 +58,14 @@ export default function LeaveTab({ employeeId, employeeName, dept, status }) {
     start: dayjs().startOf('year').format('YYYY-MM-DD'),
     end:   dayjs().endOf('year').format('YYYY-MM-DD'),
   });
+  const [filterDateOpen, setFilterDateOpen] = useState({ start: false, end: false });
+  const [applyDateOpen, setApplyDateOpen] = useState({ start: false, end: false });
 
   // Apply Leave Form State
   const [leaveForm, setLeaveForm] = useState({
     leaveTypeId: '', fromDate: '', toDate: '', reason: '', document: '', days: []
   });
+  const [formError, setFormError] = useState('');
 
   const { data: appData, loading: appLoading, refetch: refetchApps } = useQuery(GET_LEAVE_APPLICATIONS, {
     variables: {
@@ -65,8 +101,9 @@ export default function LeaveTab({ employeeId, employeeName, dept, status }) {
       refetchApps();
       refetchBalances();
       setLeaveForm({ leaveTypeId: '', fromDate: '', toDate: '', reason: '', document: '', days: [] });
+      setFormError('');
     },
-    onError: (err) => alert(err.message)
+    onError: (err) => setFormError(err.message)
   });
 
   const balances = balanceData?.getLeaveBalances || [];
@@ -126,6 +163,7 @@ export default function LeaveTab({ employeeId, employeeName, dept, status }) {
                            totalDays === 0 || !!validationError || applying;
 
   const handleApplyChange = (e) => {
+    setFormError('');
     setLeaveForm({ ...leaveForm, [e.target.name]: e.target.value });
   };
 
@@ -170,7 +208,8 @@ export default function LeaveTab({ employeeId, employeeName, dept, status }) {
         ))}
       </div>
 
-      <div className={styles.toolbar}>
+      <div className="card" style={{ padding: 0 }}>
+        <div className={styles.toolbar} style={{ borderBottom: '1px solid #e2e8f0', padding: '16px', margin: 0, borderRadius: '8px 8px 0 0', backgroundColor: '#fff' }}>
         <div className="filter-bar">
           <div className={styles.filterIcon}><Filter size={16} /> Filters</div>
           <select name="type" className="filter-select" value={filters.type} onChange={(e) => setFilters({...filters, type: e.target.value})}>
@@ -184,28 +223,39 @@ export default function LeaveTab({ employeeId, employeeName, dept, status }) {
             <option value="rejected">Rejected</option>
             <option value="cancelled">Cancelled</option>
           </select>
-          <div className={styles.dateField}>
-            <label className={styles.dateLabel}>From</label>
-            <input
-              type="date"
-              className={styles.dateInput}
-              value={filters.start}
-              max={filters.end || undefined}
-              onChange={(e) => setFilters({ ...filters, start: e.target.value })}
-            />
-          </div>
-          <span className={styles.dateSep}>→</span>
-          <div className={styles.dateField}>
-            <label className={styles.dateLabel}>To</label>
-            <input
-              type="date"
-              className={styles.dateInput}
-              value={filters.end}
-              min={filters.start || undefined}
-              onChange={(e) => setFilters({ ...filters, end: e.target.value })}
-            />
-          </div>
-
+          <ThemeProvider theme={muiTheme}>
+            <LocalizationProvider dateAdapter={AdapterDayjs}>
+              <div className={styles.dateField} style={{ minWidth: '130px' }}>
+                <label className={styles.dateLabel}>From</label>
+                <MobileDatePicker
+                  format="DD/MM/YYYY"
+                  showToolbar={true}
+                  open={filterDateOpen.start}
+                  onOpen={() => setFilterDateOpen(prev => ({...prev, start: true}))}
+                  onClose={() => setFilterDateOpen(prev => ({...prev, start: false}))}
+                  value={filters.start ? dayjs(filters.start) : null}
+                  onChange={(val) => setFilters({ ...filters, start: val ? val.format('YYYY-MM-DD') : '' })}
+                  maxDate={filters.end ? dayjs(filters.end) : undefined}
+                  slotProps={{ textField: { size: 'small', style: { padding: 0, minWidth: '130px' }, onClick: () => setFilterDateOpen(prev => ({...prev, start: true})), InputProps: { readOnly: true, sx: { fontSize: '13px', height: '36px', cursor: 'pointer', '& input': { cursor: 'pointer' } } } } }}
+                />
+              </div>
+              <span className={styles.dateSep}>→</span>
+              <div className={styles.dateField} style={{ minWidth: '130px' }}>
+                <label className={styles.dateLabel}>To</label>
+                <MobileDatePicker
+                  format="DD/MM/YYYY"
+                  showToolbar={true}
+                  open={filterDateOpen.end}
+                  onOpen={() => setFilterDateOpen(prev => ({...prev, end: true}))}
+                  onClose={() => setFilterDateOpen(prev => ({...prev, end: false}))}
+                  value={filters.end ? dayjs(filters.end) : null}
+                  onChange={(val) => setFilters({ ...filters, end: val ? val.format('YYYY-MM-DD') : '' })}
+                  minDate={filters.start ? dayjs(filters.start) : undefined}
+                  slotProps={{ textField: { size: 'small', style: { padding: 0, minWidth: '130px' }, onClick: () => setFilterDateOpen(prev => ({...prev, end: true})), InputProps: { readOnly: true, sx: { fontSize: '13px', height: '36px', cursor: 'pointer', '& input': { cursor: 'pointer' } } } } }}
+                />
+              </div>
+            </LocalizationProvider>
+          </ThemeProvider>
         </div>
 
         <button
@@ -220,8 +270,7 @@ export default function LeaveTab({ employeeId, employeeName, dept, status }) {
       </div>
 
       {/* Table */}
-      <div className="card" style={{ padding: 0 }}>
-        <div className="table-wrapper" style={{ border: 'none', borderRadius: 0, boxShadow: 'none' }}>
+      <div className="table-wrapper" style={{ border: 'none', borderRadius: '0 0 8px 8px', boxShadow: 'none' }}>
           <table className="data-table">
             <thead>
               <tr>
@@ -234,7 +283,7 @@ export default function LeaveTab({ employeeId, employeeName, dept, status }) {
             </thead>
             <tbody>
               {appLoading ? (
-                <tr><td colSpan="5" style={{textAlign:'center', padding: '24px'}}>Loading leaves...</td></tr>
+                <TableSkeleton cols={5} rows={6} badgeCol={4} />
               ) : applications && applications.filter(Boolean).length > 0 ? (
                 applications.filter(Boolean).map((record) => (
                   <tr key={record._id || Math.random().toString()} className="clickable" onClick={() => { setSelectedLeave(record); setIsSliderOpen(true); }}>
@@ -279,16 +328,46 @@ export default function LeaveTab({ employeeId, employeeName, dept, status }) {
             </div>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
-            <div className="form-group">
-              <label className="form-label" htmlFor="fromDate">From Date</label>
-              <input type="date" id="fromDate" name="fromDate" className="form-input" value={leaveForm.fromDate} onChange={handleApplyChange} required />
-            </div>
-            <div className="form-group">
-              <label className="form-label" htmlFor="toDate">To Date</label>
-              <input type="date" id="toDate" name="toDate" className="form-input" value={leaveForm.toDate} onChange={handleApplyChange} required />
-            </div>
-          </div>
+          <ThemeProvider theme={muiTheme}>
+            <LocalizationProvider dateAdapter={AdapterDayjs}>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
+                <div className="form-group">
+                  <label className="form-label" htmlFor="fromDate">From Date</label>
+                  <MobileDatePicker
+                    format="DD/MM/YYYY"
+                    showToolbar={true}
+                    open={applyDateOpen.start}
+                    onOpen={() => setApplyDateOpen(prev => ({ ...prev, start: true }))}
+                    onClose={() => setApplyDateOpen(prev => ({ ...prev, start: false }))}
+                    value={leaveForm.fromDate ? dayjs(leaveForm.fromDate) : null}
+                    onChange={(val) => {
+                      setFormError('');
+                      setLeaveForm({ ...leaveForm, fromDate: val ? val.format('YYYY-MM-DD') : '' });
+                    }}
+                    maxDate={leaveForm.toDate ? dayjs(leaveForm.toDate) : undefined}
+                    slotProps={{ textField: { size: 'small', fullWidth: true, onClick: () => setApplyDateOpen(prev => ({ ...prev, start: true })), InputProps: { readOnly: true, required: true } } }}
+                  />
+                </div>
+                <div className="form-group">
+                  <label className="form-label" htmlFor="toDate">To Date</label>
+                  <MobileDatePicker
+                    format="DD/MM/YYYY"
+                    showToolbar={true}
+                    open={applyDateOpen.end}
+                    onOpen={() => setApplyDateOpen(prev => ({ ...prev, end: true }))}
+                    onClose={() => setApplyDateOpen(prev => ({ ...prev, end: false }))}
+                    value={leaveForm.toDate ? dayjs(leaveForm.toDate) : null}
+                    onChange={(val) => {
+                      setFormError('');
+                      setLeaveForm({ ...leaveForm, toDate: val ? val.format('YYYY-MM-DD') : '' });
+                    }}
+                    minDate={leaveForm.fromDate ? dayjs(leaveForm.fromDate) : undefined}
+                    slotProps={{ textField: { size: 'small', fullWidth: true, onClick: () => setApplyDateOpen(prev => ({ ...prev, end: true })), InputProps: { readOnly: true, required: true } } }}
+                  />
+                </div>
+              </div>
+            </LocalizationProvider>
+          </ThemeProvider>
 
           {/* Per-Day Breakdown */}
           {leaveForm.days.length > 0 && (
@@ -297,7 +376,7 @@ export default function LeaveTab({ employeeId, employeeName, dept, status }) {
               <div className={styles.daysList}>
                 {leaveForm.days.map((d, idx) => (
                   <div key={idx} className={styles.dayRow}>
-                    <span className={styles.dayDate}>{dayjs(d.date).format('DD MMM YYYY')}</span>
+                    <span className={styles.dayDate}>{dayjs(d.date).format('ddd, DD MMM YYYY')}</span>
                     {d.dayType === 'weekend' ? (
                       <span className={styles.weekendTag}>Weekend (Sunday)</span>
                     ) : d.dayType === 'holiday' ? (
@@ -306,8 +385,7 @@ export default function LeaveTab({ employeeId, employeeName, dept, status }) {
                       </span>
                     ) : (
                       <select
-                        className="form-input"
-                        style={{ width: '160px', height: '32px', fontSize: '13px' }}
+                        className={styles.daySelect}
                         value={d.dayType}
                         onChange={(e) => handleDayTypeChange(idx, e.target.value)}
                       >
@@ -327,14 +405,14 @@ export default function LeaveTab({ employeeId, employeeName, dept, status }) {
             <textarea id="reason" name="reason" className="form-textarea" rows="2" value={leaveForm.reason} onChange={handleApplyChange} required placeholder="State your reason for leave..." />
           </div>
 
-          {validationError && (
-            <div className={styles.errorBanner}>
+          {(validationError || formError) && (
+            <div className={styles.errorBanner} style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#ef4444', background: '#fef2f2', padding: '12px', borderRadius: '8px', fontSize: '14px', fontWeight: '500', marginTop: '12px' }}>
               <AlertCircle size={16} />
-              <span>{validationError}</span>
+              <span>{validationError || formError}</span>
             </div>
           )}
 
-          <div className={styles.modalActions}>
+          <div className={styles.modalActions} style={{ marginTop: '24px' }}>
             <button type="button" className="btn btn-secondary" onClick={() => setIsApplyOpen(false)}>Cancel</button>
             <button type="submit" className="btn btn-primary" disabled={isSubmitDisabled}>
               {applying ? 'Submitting...' : 'Submit Leave Request'}

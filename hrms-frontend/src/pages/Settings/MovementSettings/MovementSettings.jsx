@@ -1,11 +1,16 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useCallback, useEffect } from 'react';
 import { useQuery, useMutation } from '../../../api/apollo.js';
 import { GET_MOVEMENT_SETTING, UPSERT_MOVEMENT_SETTING } from '../../../api/settingsQueries';
 import { CheckCircle, XCircle, AlertCircle, Edit } from 'lucide-react';
 import Modal from '../../../components/Modal';
+import SettingsPageSkeleton from '../../../components/SettingsPageSkeleton/SettingsPageSkeleton';
 
 function Toast({ message, type, onDone }) {
-  setTimeout(onDone, 3000);
+  useEffect(() => {
+    const timer = setTimeout(onDone, 3000);
+    return () => clearTimeout(timer);
+  }, [onDone]);
+
   return (
     <div className={`toast toast-${type}`}>
       {type === 'success' && <CheckCircle size={18} />}
@@ -16,7 +21,7 @@ function Toast({ message, type, onDone }) {
 }
 
 export default function MovementSettings() {
-  const { data, loading } = useQuery(GET_MOVEMENT_SETTING);
+  const { data, loading, error } = useQuery(GET_MOVEMENT_SETTING);
   const setting = data?.getMovementSetting;
 
   const [isEditOpen, setIsEditOpen] = useState(false);
@@ -43,6 +48,15 @@ export default function MovementSettings() {
   const [upsertSetting, { loading: saving }] = useMutation(UPSERT_MOVEMENT_SETTING, {
     refetchQueries: [{ query: GET_MOVEMENT_SETTING }],
   });
+
+  if (loading) return <SettingsPageSkeleton />;
+  if (error) return (
+    <div className="card" style={{ padding: '24px', textAlign: 'center' }}>
+      <AlertCircle size={40} color="var(--color-danger)" style={{ margin: '0 auto 16px' }} />
+      <h3 style={{ marginBottom: 8 }}>Unable to load settings</h3>
+      <p className="text-muted">{error.message}</p>
+    </div>
+  );
 
   const openEditDialog = () => {
     if (setting) {
@@ -105,7 +119,7 @@ export default function MovementSettings() {
 
       {/* Read-only Settings Details */}
       <div style={{ padding: '24px' }}>
-        {loading ? <p className="text-muted">Loading settings...</p> : setting ? (
+        {setting ? (
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '24px', maxWidth: '600px' }}>
             <div className="info-row">
               <span className="info-label">Limit Count</span>

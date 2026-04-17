@@ -145,3 +145,112 @@
   font-weight: 800;
   margin: 0 auto;
 }
+
+/* ===== Coming Soon Placeholder ===== */
+
+.comingSoonWrapper {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  flex: 1;
+  min-height: 60vh;
+  text-align: center;
+  padding: 40px 24px;
+}
+
+.iconCluster {
+  position: relative;
+  width: 140px;
+  height: 140px;
+  margin-bottom: 32px;
+}
+
+.mainIcon {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 88px;
+  height: 88px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #3b82f6;
+  box-shadow: 0 8px 32px rgba(59, 130, 246, 0.15), 0 0 0 1px rgba(59, 130, 246, 0.08);
+  animation: pulseGlow 3s ease-in-out infinite;
+}
+
+.floatingIcon {
+  position: absolute;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  box-shadow: var(--shadow-sm);
+  color: var(--text-secondary);
+  animation: floatBounce 4s ease-in-out infinite;
+}
+
+.iconTL {
+  top: 0;
+  left: 0;
+  animation-delay: 0s;
+  color: #8b5cf6;
+  background: #f5f3ff;
+  border-color: #ede9fe;
+}
+
+.iconTR {
+  top: 4px;
+  right: 0;
+  animation-delay: 1s;
+  color: #10b981;
+  background: #ecfdf5;
+  border-color: #d1fae5;
+}
+
+.iconBL {
+  bottom: 8px;
+  left: 8px;
+  animation-delay: 2s;
+  color: #f59e0b;
+  background: #fffbeb;
+  border-color: #fef3c7;
+}
+
+.comingSoonTitle {
+  font-size: 28px;
+  font-weight: 800;
+  color: var(--text-primary);
+  margin: 0 0 8px 0;
+  letter-spacing: -0.5px;
+}
+
+.comingSoonSubtitle {
+  font-size: 16px;
+  color: var(--text-muted);
+  margin: 0 0 32px 0;
+  font-weight: 500;
+}
+
+@keyframes pulseGlow {
+  0%, 100% { box-shadow: 0 8px 32px rgba(59, 130, 246, 0.15), 0 0 0 1px rgba(59, 130, 246, 0.08); }
+  50% { box-shadow: 0 8px 40px rgba(59, 130, 246, 0.25), 0 0 0 1px rgba(59, 130, 246, 0.12); }
+}
+
+@keyframes floatBounce {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-8px); }
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.5; transform: scale(0.8); }
+}

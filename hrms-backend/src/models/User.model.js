@@ -3,8 +3,8 @@ import bcrypt from 'bcryptjs';
 
 const UserSchema = new mongoose.Schema(
   {
-    username: { type: String, required: true, trim: true },
-    email: { type: String, required: true, lowercase: true, trim: true },
+
+    email: { type: String, required: true, lowercase: true, trim: true, unique: true },
     password: { type: String, required: true },
     role: { type: String, enum: ['super-admin', 'owner', 'admin', 'hod', 'member'], default: 'member' },
     requiresPasswordChange: { type: Boolean, default: false },
@@ -24,9 +24,7 @@ const UserSchema = new mongoose.Schema(
   }
 );
 
-// Scoped uniqueness: username must be unique within a tenant
-UserSchema.index({ tenant_id: 1, username: 1 }, { unique: true });
-UserSchema.index({ tenant_id: 1, email: 1 }, { unique: true });
+
 
 // Hash password before saving
 UserSchema.pre('save', async function (next) {

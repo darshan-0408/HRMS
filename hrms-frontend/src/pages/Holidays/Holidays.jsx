@@ -8,6 +8,7 @@ import { GET_HOLIDAYS, CREATE_HOLIDAY, UPDATE_HOLIDAY, DELETE_HOLIDAY } from '..
 import { VERIFY_PASSWORD } from '../../api/authQueries';
 import Modal from '../../components/Modal';
 import DeleteConfirmModal from '../../components/DeleteConfirmModal/DeleteConfirmModal';
+import TableSkeleton from '../../components/TableSkeleton/TableSkeleton';
 
 dayjs.extend(utc);
 
@@ -192,8 +193,6 @@ export default function Holidays() {
 
       {/* Table */}
       <div className="card" style={{ padding: 0 }}>
-        {loading && <p className="text-muted text-center py-4">Loading holidays...</p>}
-        {error && <p className="text-danger text-center py-4">Error: {error.message}</p>}
         <div className="table-wrapper" style={{ border: 'none', borderRadius: 0, boxShadow: 'none' }}>
           <table className="data-table">
             <thead>
@@ -208,7 +207,9 @@ export default function Holidays() {
               </tr>
             </thead>
             <tbody>
-              {holidays.length > 0 ? holidays.map((h, idx) => {
+              {loading ? (
+                <TableSkeleton cols={7} rows={8} badgeCol={4} />
+              ) : holidays.length > 0 ? holidays.map((h, idx) => {
                 const cfg = TYPE_CONFIG[h.type] || TYPE_CONFIG.gazetted;
                 const past = isPast(h.date);
                 const today = isToday(h.date);
@@ -228,7 +229,7 @@ export default function Holidays() {
                     </td>
                   </tr>
                 );
-              }) : !loading && (
+              }) : (
                 <tr>
                   <td colSpan="7">
                     <div className="empty-state">

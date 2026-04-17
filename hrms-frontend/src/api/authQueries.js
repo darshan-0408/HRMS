@@ -1,22 +1,27 @@
 import { gql } from './apollo.js';
 
 export const LOGIN_MUTATION = gql`
-  mutation Login($username: String!, $password: String!) {
-    login(username: $username, password: $password) {
+  mutation Login($email: String!, $password: String!) {
+    login(email: $email, password: $password) {
       token
       user {
         _id
-        username
         email
         role
         requiresPasswordChange
         tenant_id
         employeeId
         departmentId
+        title
+        firstName
+        lastName
+        departmentName
         tenant {
           _id
-          name
           code
+          institutionName
+          logoUrl
+          primaryColor
         }
       }
     }
@@ -27,17 +32,22 @@ export const GET_ME = gql`
   query Me {
     me {
       _id
-      username
       email
       role
       requiresPasswordChange
       tenant_id
       employeeId
       departmentId
+      title
+      firstName
+      lastName
+      departmentName
       tenant {
         _id
-        name
         code
+        institutionName
+        logoUrl
+        primaryColor
       }
     }
   }
@@ -52,5 +62,11 @@ export const VERIFY_PASSWORD = gql`
 export const SETUP_PASSWORD_MUTATION = gql`
   mutation SetupPassword($password: String!) {
     setupPassword(password: $password)
+  }
+`;
+
+export const CHANGE_PASSWORD_MUTATION = gql`
+  mutation ChangePassword($currentPassword: String!, $newPassword: String!) {
+    changePassword(currentPassword: $currentPassword, newPassword: $newPassword)
   }
 `;

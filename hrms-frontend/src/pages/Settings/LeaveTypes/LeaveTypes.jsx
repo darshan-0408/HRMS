@@ -5,6 +5,7 @@ import {
   GET_LEAVE_TYPES, CREATE_LEAVE_TYPE, UPDATE_LEAVE_TYPE,
 } from '../../../api/settingsQueries';
 import Modal from '../../../components/Modal';
+import TableSkeleton from '../../../components/TableSkeleton/TableSkeleton';
 
 export default function LeaveTypes() {
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -46,7 +47,6 @@ export default function LeaveTypes() {
         <h3 style={{ fontSize: 'var(--font-size-lg)', fontWeight: 'var(--font-weight-bold)' }}>Leave Types</h3>
         <button className="btn btn-primary" onClick={openNew}><Plus size={16} /> Add Leave Type</button>
       </div>
-      {loading && <p className="text-muted text-center py-4">Loading...</p>}
       {error && <p className="text-danger text-center py-4">Error: {error.message}</p>}
       <div className="table-wrapper" style={{ border: 'none', borderRadius: 0, boxShadow: 'none' }}>
         <table className="data-table">
@@ -54,7 +54,9 @@ export default function LeaveTypes() {
             <tr><th>Code</th><th>Leave Name</th><th>Category</th><th>Max Days</th><th style={{ textAlign: 'right' }}>Actions</th></tr>
           </thead>
           <tbody>
-            {leaveTypes.length > 0 ? leaveTypes.map(lt => (
+            {loading ? (
+              <TableSkeleton cols={5} rows={5} badgeCol={0} />
+            ) : leaveTypes.length > 0 ? leaveTypes.map(lt => (
               <tr key={lt._id}>
                 <td><span className="badge badge-active">{lt.leaveCode}</span></td>
                 <td className="font-bold">{lt.leaveName}</td>

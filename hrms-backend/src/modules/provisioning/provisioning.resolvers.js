@@ -1,17 +1,7 @@
 import Tenant from '../../models/Tenant.model.js';
 import User from '../../models/User.model.js';
-import Department from '../settings/department/Department.model.js';
-import Designation from '../settings/designation/Designation.model.js';
-import LeaveType from '../settings/leave-type/LeaveType.model.js';
-import EmployeeType from '../settings/employee-type/EmployeeType.model.js';
 import MovementSetting from '../settings/movement-setting/MovementSetting.model.js';
 import { contextStore } from '../../config/contextStore.js';
-import {
-  DEFAULT_DEPARTMENTS,
-  DEFAULT_LEAVE_TYPES,
-  DEFAULT_DESIGNATIONS,
-  DEFAULT_EMPLOYEE_TYPES
-} from '../../config/bootstrapData.js';
 
 const provisioningResolvers = {
   Query: {
@@ -40,17 +30,16 @@ const provisioningResolvers = {
 
       // Create Tenant
       const tenant = await Tenant.create({
-        name: input.name,
+        institutionName: input.institutionName,
         code: input.code.toUpperCase(),
         logoUrl: input.logoUrl || '',
-        email: input.adminEmail
+        email: input.ownerEmail
       });
 
       // Switch context to new tenant for bootstrapping
       await contextStore.run({ tenant_id: tenant._id.toString() }, async () => {
         // Create Initial Owner
         await User.create({
-          username: input.ownerEmail,
           email: input.ownerEmail,
           password: input.ownerPassword,
           tenant_id: tenant._id,
@@ -58,21 +47,7 @@ const provisioningResolvers = {
           requiresPasswordChange: false
         });
 
-        // Create Initial Admin
-        await User.create({
-          username: input.adminEmail,
-          email: input.adminEmail,
-          password: input.adminPassword,
-          tenant_id: tenant._id,
-          role: 'admin',
-          requiresPasswordChange: false
-        });
-
-        // Bootstrap Seed Data
-        await Department.insertMany(DEFAULT_DEPARTMENTS);
-        await Designation.insertMany(DEFAULT_DESIGNATIONS);
-        await LeaveType.insertMany(DEFAULT_LEAVE_TYPES);
-        await EmployeeType.insertMany(DEFAULT_EMPLOYEE_TYPES);
+        // Bootstrap only operational defaults (no org-specific seed data)
         await MovementSetting.create({
           limitCount: 4,
           limitFrequency: 'monthly',
@@ -81,19 +56,17 @@ const provisioningResolvers = {
           autoApprovalEnabled: true
         });
 
-        console.log(`✅ Bootstrapped new tenant: ${tenant.name} (${tenant.code})`);
+        console.log(`✅ Bootstrapped new tenant: ${tenant.institutionName} (${tenant.code})`);
       });
 
-      // Find the admin & owner users created to return
-      const owner = await User.findOne({ username: input.ownerEmail });
-      const admin = await User.findOne({ username: input.adminEmail });
+      // Find the owner user created to return
+      const owner = await User.findOne({ email: input.ownerEmail });
 
       return {
         success: true,
-        message: `Tenant ${tenant.name} registered and bootstrapped successfully.`,
+        message: `Tenant ${tenant.institutionName} registered and bootstrapped successfully.`,
         tenant,
-        owner,
-        admin
+        owner
       };
     },
     toggleTenantStatus: async (_, { id }, { currentUser }) => {

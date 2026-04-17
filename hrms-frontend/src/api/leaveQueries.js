@@ -32,6 +32,8 @@ export const GET_LEAVE_APPLICATIONS = gql`
         status
         deptAdminApproval
         adminApproval
+        deptAdminDecision
+        adminDecision
         created_at
         employee {
           _id
@@ -70,6 +72,8 @@ export const GET_LEAVE_APPLICATION = gql`
       status
       deptAdminApproval
       adminApproval
+      deptAdminDecision
+      adminDecision
       document
       created_at
       employee {
@@ -120,12 +124,16 @@ export const CANCEL_LEAVE = gql`
 `;
 
 export const UPDATE_LEAVE_STATUS = gql`
-  mutation UpdateLeaveStatus($id: ID!, $status: String!, $role: String!) {
-    updateLeaveStatus(id: $id, status: $status, role: $role) {
+  mutation UpdateLeaveStatus($id: ID!, $status: String!, $role: String!, $remarks: String) {
+    updateLeaveStatus(id: $id, status: $status, role: $role, remarks: $remarks) {
       _id
       status
       deptAdminApproval
       adminApproval
+      deptAdminDecision
+      adminDecision
+      deptAdminRemarks
+      adminRemarks
     }
   }
 `;

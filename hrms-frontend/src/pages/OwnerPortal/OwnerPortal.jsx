@@ -8,7 +8,7 @@ const LIST_TENANTS = gql`
   query ListTenants {
     listTenants {
       _id
-      name
+      institutionName
       code
       logoUrl
       primaryColor
@@ -23,7 +23,7 @@ const REGISTER_TENANT = gql`
       message
       tenant {
         _id
-        name
+        institutionName
         code
       }
     }
@@ -36,7 +36,7 @@ export default function OwnerPortal() {
 
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState({
-    name: '',
+    institutionName: '',
     code: '',
     ownerEmail: '',
     ownerPassword: 'admin123',
@@ -63,7 +63,7 @@ export default function OwnerPortal() {
           adminPassword: form.adminPassword
         });
         setShowForm(false);
-        setForm({ name: '', code: '', ownerEmail: '', ownerPassword: 'admin123', adminEmail: '', adminPassword: 'admin123', logoUrl: '' });
+        setForm({ institutionName: '', code: '', ownerEmail: '', ownerPassword: 'admin123', adminEmail: '', adminPassword: 'admin123', logoUrl: '' });
         refetch();
       }
     } catch (err) {
@@ -101,8 +101,8 @@ export default function OwnerPortal() {
               <input
                 type="text"
                 required
-                value={form.name}
-                onChange={e => setForm({...form, name: e.target.value})}
+                value={form.institutionName}
+                onChange={e => setForm({...form, institutionName: e.target.value})}
                 placeholder="e.g. Stanford University"
               />
             </div>
@@ -186,7 +186,7 @@ export default function OwnerPortal() {
               )}
               <div className={styles.cardBadge}>{tenant.code}</div>
             </div>
-            <h3 className={styles.cardName}>{tenant.name}</h3>
+            <h3 className={styles.cardName}>{tenant.institutionName}</h3>
             <div className={styles.cardMeta}>
               <div className={styles.metaItem}><Globe size={14} /> Active Status</div>
               <div className={styles.metaItem}><Palette size={14} style={{color: tenant.primaryColor}} /> {tenant.primaryColor}</div>

@@ -2,7 +2,7 @@ import styles from './Modal.module.css';
 import { X } from 'lucide-react';
 import { useEffect } from 'react';
 
-export default function Modal({ isOpen, onClose, title, children, size = 'md', footer }) {
+export default function Modal({ isOpen, onClose, title, children, size = 'md', footer, overflowVisible = false }) {
   useEffect(() => {
     if (isOpen) document.body.style.overflow = 'hidden';
     else document.body.style.overflow = '';
@@ -21,7 +21,7 @@ export default function Modal({ isOpen, onClose, title, children, size = 'md', f
             <X size={18} />
           </button>
         </div>
-        <div className={styles.body}>{children}</div>
+        <div className={styles.body} style={overflowVisible ? { overflow: 'visible' } : {}}>{children}</div>
         {footer && <div className={styles.footer}>{footer}</div>}
       </div>
     </>

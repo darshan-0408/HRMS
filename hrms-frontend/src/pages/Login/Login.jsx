@@ -4,10 +4,11 @@ import { useNavigate } from 'react-router-dom';
 import { Eye, EyeOff, Building2, Lock, User } from 'lucide-react';
 import { useMutation } from '../../api/apollo.js';
 import { LOGIN_MUTATION } from '../../api/authQueries.js';
+import { updateDocumentBranding } from '../../utils/branding';
 
 export default function Login() {
   const navigate = useNavigate();
-  const [form, setForm] = useState({ username: '', password: '' });
+  const [form, setForm] = useState({ email: '', password: '' });
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -21,8 +22,8 @@ export default function Login() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!form.username || !form.password) {
-      setError('Please enter username and password.');
+    if (!form.email || !form.password) {
+      setError('Please enter email and password.');
       return;
     }
     setLoading(true);
@@ -30,7 +31,7 @@ export default function Login() {
     try {
       const { data } = await login({
         variables: {
-          username: form.username,
+          email: form.email,
           password: form.password
         }
       });
@@ -39,10 +40,12 @@ export default function Login() {
 
       localStorage.setItem('hrms_token', token);
       localStorage.setItem('tenant_id', user.tenant_id);
-      localStorage.setItem('tenant_name', user.tenant?.name || 'University');
+      localStorage.setItem('tenant_name', user.tenant?.institutionName || 'University');
       localStorage.setItem('tenant_logo', user.tenant?.logoUrl || '');
       localStorage.setItem('tenant_color', user.tenant?.primaryColor || '');
       localStorage.setItem('user_data', JSON.stringify(user));
+
+      updateDocumentBranding(user.tenant?.code, user.tenant?.logoUrl);
 
       if (user.requiresPasswordChange) {
         navigate('/setup-password');
@@ -92,18 +95,18 @@ export default function Login() {
 
           <form className={styles.form} onSubmit={handleSubmit} noValidate>
             <div className="form-group">
-              <label className="form-label" htmlFor="username">Email or Username</label>
+              <label className="form-label" htmlFor="email">Email</label>
               <div className={styles.inputWrapper}>
                 <User size={16} className={styles.inputIcon} />
                 <input
-                  id="username"
+                  id="email"
                   className={`form-input ${styles.input}`}
-                  type="text"
-                  name="username"
-                  placeholder="Enter your email or username"
-                  value={form.username}
+                  type="email"
+                  name="email"
+                  placeholder="Enter your email"
+                  value={form.email}
                   onChange={handleChange}
-                  autoComplete="username"
+                  autoComplete="email"
                 />
               </div>
             </div>
@@ -144,10 +147,7 @@ export default function Login() {
             </button>
           </form>
 
-          <p className={styles.hint}>
-            Owner: <strong>owner@univ-a.edu</strong> &middot; Admin: <strong>admin@univ-a.edu</strong><br/>
-            Pass: <strong>admin123</strong>
-          </p>
+
         </div>
       </div>
     </div>

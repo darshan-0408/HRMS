@@ -2,6 +2,7 @@ import React from 'react';
 import { useQuery } from '../../../api/apollo.js';
 import { GET_ME } from '../../../api/authQueries.js';
 import { User, Mail, Phone, Shield, Building2 } from 'lucide-react';
+import SettingsPageSkeleton from '../../../components/SettingsPageSkeleton/SettingsPageSkeleton';
 
 export default function Personal() {
   const { data, loading } = useQuery(GET_ME);
@@ -28,7 +29,7 @@ export default function Personal() {
     return map[role] || role;
   };
 
-  if (loading) return <div className="card"><p className="text-muted text-center py-4">Loading profile...</p></div>;
+  if (loading) return <SettingsPageSkeleton />;
 
   return (
     <div className="card" style={{ padding: 0 }}>
@@ -55,12 +56,12 @@ export default function Personal() {
           flexShrink: 0,
           boxShadow: 'var(--shadow-md)'
         }}>
-          {user.username ? user.username.charAt(0).toUpperCase() : 'U'}
+          {user.email ? user.email.charAt(0).toUpperCase() : 'U'}
         </div>
         <div>
-          <h3 style={{ fontSize: 'var(--font-size-xl)', fontWeight: 'var(--font-weight-bold)', marginBottom: '4px' }}>
-            {user.username || 'User'}
-          </h3>
+          <div style={{ fontWeight: 'var(--font-weight-semibold)', fontSize: 'var(--font-size-lg)', color: 'var(--text-primary)', marginBottom: '4px' }}>
+            {user.email || 'User'}
+          </div>
           <span className={`badge ${roleBadge(user.role)}`} style={{ fontSize: 'var(--font-size-xs)' }}>
             {roleLabel(user.role)}
           </span>
@@ -81,16 +82,7 @@ export default function Personal() {
         </h4>
 
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))', gap: '20px' }}>
-          {/* Username */}
-          <div style={{ display: 'flex', alignItems: 'flex-start', gap: '12px', padding: '16px', borderRadius: 'var(--radius-md)', background: 'var(--color-surface-2)' }}>
-            <div style={{ color: 'var(--color-primary-600)', marginTop: '2px' }}>
-              <User size={20} />
-            </div>
-            <div>
-              <div style={{ fontSize: 'var(--font-size-xs)', color: 'var(--text-secondary)', marginBottom: '4px' }}>Username</div>
-              <div style={{ fontWeight: 'var(--font-weight-medium)' }}>{user.username || '—'}</div>
-            </div>
-          </div>
+          {/* Username removed */}
 
           {/* Email */}
           <div style={{ display: 'flex', alignItems: 'flex-start', gap: '12px', padding: '16px', borderRadius: 'var(--radius-md)', background: 'var(--color-surface-2)' }}>

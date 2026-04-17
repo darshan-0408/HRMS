@@ -10,7 +10,7 @@
   align-items: center;
   justify-content: space-between;
   padding: 0 24px;
-  z-index: var(--z-sticky);
+  z-index: 300;
   box-shadow: var(--shadow-sm);
   transition: left var(--transition-normal);
 }
@@ -20,15 +20,6 @@
 }
 
 .left { display: flex; align-items: center; gap: 12px; }
-
-.title {
-  font-size: var(--font-size-xl);
-  font-weight: var(--font-weight-bold);
-  color: var(--text-primary);
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
 
 .branding {
   display: flex;
@@ -110,57 +101,139 @@
   background: var(--color-border);
 }
 
-.adminInfo {
-  display: flex;
-  align-items: center;
-  gap: 10px;
+/* ===== Avatar button + Profile Dropdown ===== */
+.profileWrapper {
+  position: relative;
+}
+
+.avatarBtn {
+  width: 38px;
+  height: 38px;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  border-radius: var(--radius-full);
+  padding: 0;
+  transition: box-shadow var(--transition-fast);
+}
+.avatarBtn:hover {
+  box-shadow: 0 0 0 3px var(--color-primary-100);
 }
 
 .avatar {
-  width: 34px;
-  height: 34px;
+  width: 38px;
+  height: 38px;
   background: var(--color-primary-600);
   border-radius: var(--radius-full);
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 700;
   color: white;
 }
 
-.adminText {
+.profileDropdown {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  width: 240px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+  z-index: 500;
+  padding: 10px;
+  animation: dropdownFadeIn 150ms ease;
+}
+
+@keyframes dropdownFadeIn {
+  from { opacity: 0; transform: translateY(-6px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.dropdownCard {
   display: flex;
   flex-direction: column;
-}
-.adminName {
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--text-primary);
-  line-height: 1.2;
-}
-.adminRole {
-  font-size: 11px;
-  color: var(--text-muted);
+  gap: 4px;
+  background: var(--color-bg);
+  border: 1px solid var(--color-border-light);
+  border-radius: var(--radius-md);
+  padding: 12px 14px;
+  margin-bottom: 8px;
 }
 
-.logoutBtn {
-  width: 38px;
-  height: 38px;
-  border-radius: var(--radius-md);
+.dropdownEmail {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dropdownRole {
+  font-size: 12px;
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
+.dropdownRoleRow {
   display: flex;
   align-items: center;
-  justify-content: center;
-  color: var(--text-secondary) !important;
-  transition: all var(--transition-fast);
-  cursor: pointer;
-  background: transparent;
-  border: none;
-  padding: 0;
-  margin-left: 4px;
+  gap: 8px;
+  flex-wrap: wrap;
 }
 
-.logoutBtn:hover {
+.dropdownAction {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 14px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-primary);
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  width: 100%;
+  text-align: left;
+  font-family: inherit;
+  border-radius: var(--radius-md);
+  transition: background var(--transition-fast);
+}
+
+.dropdownAction:hover {
+  background: var(--color-bg);
+}
+
+.dropdownAction svg {
+  color: var(--text-secondary);
+  flex-shrink: 0;
+}
+
+.dropdownLogout {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 14px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--color-danger);
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  width: 100%;
+  text-align: left;
+  font-family: inherit;
+  border-radius: var(--radius-md);
+  transition: background var(--transition-fast);
+}
+
+.dropdownLogout:hover {
   background: var(--color-danger-bg);
-  color: var(--color-danger) !important;
+}
+
+.dropdownLogout svg {
+  flex-shrink: 0;
 }

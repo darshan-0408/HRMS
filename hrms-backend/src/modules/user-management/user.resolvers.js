@@ -20,7 +20,6 @@ const userResolvers = {
       if (search) {
         const regex = new RegExp(search, 'i');
         filter.$or = [
-          { username: regex },
           { email: regex }
         ];
       }
@@ -111,6 +110,15 @@ const userResolvers = {
   ExtendedUser: {
     employee: (parent) => parent.employee_id, // since populated
     createdAt: (parent) => parent.createdAt?.toISOString()
+  },
+
+  EmployeeInfo: {
+    department: (parent) => {
+      const dept = parent.department || parent.departmentId;
+      if (!dept) return null;
+      // Depending on if it's populated or an ObjectId, handle cleanly:
+      return { _id: dept._id ? dept._id.toString() : dept.toString() };
+    }
   }
 };
 

@@ -1,4 +1,6 @@
+import { useEffect } from 'react';
 import { ApolloProvider } from './api/apollo.js';
+import { updateDocumentBranding } from './utils/branding';
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import client from './api/apolloClient';
 import AppLayout from './components/AppLayout';
@@ -26,6 +28,7 @@ import Institution from './pages/Settings/Institution/Institution';
 import Stream from './pages/Settings/Stream/Stream';
 import OwnerPortal from './pages/OwnerPortal/OwnerPortal';
 import TenantsDashboard from './pages/SuperAdmin/TenantsDashboard/TenantsDashboard';
+import Reports from './pages/Reports/Reports';
 import './styles/global.css';
 
 // Auth guard — check for token + role-based access
@@ -51,7 +54,7 @@ function PrivateRoute({ children }) {
 
   // Member restrictions: can only access their own employee page, leave-applications, movement-register
   if (role === 'member') {
-    const allowedPaths = ['/leave-applications', '/movement-register'];
+    const allowedPaths = ['/leave-applications', '/movement-register', '/setup-password'];
     const isEmployeeSelfPath = path.startsWith('/employees/') && !path.includes('/add') && !path.includes('/edit');
     const isRoot = path === '/';
     if (!allowedPaths.some(p => path.startsWith(p)) && !isEmployeeSelfPath && !isRoot) {
@@ -99,6 +102,25 @@ function RoleBasedLanding() {
 }
 
 export default function App() {
+  useEffect(() => {
+    // Apply branding globally on app load
+    const applyBranding = () => {
+      const user = JSON.parse(localStorage.getItem('user_data') || '{}');
+      const localLogo = localStorage.getItem('tenant_logo');
+
+      const code = user?.tenant?.code;
+      const logoUrl = localLogo || user?.tenant?.logoUrl;
+
+      updateDocumentBranding(code, logoUrl);
+    };
+
+    applyBranding();
+
+    // Re-apply if settings change
+    window.addEventListener('tenant_updated', applyBranding);
+    return () => window.removeEventListener('tenant_updated', applyBranding);
+  }, []);
+
   return (
     <ApolloProvider client={client}>
       <BrowserRouter>
@@ -132,6 +154,7 @@ export default function App() {
             <Route path="holidays" element={<Holidays />} />
             <Route path="owner" element={<OwnerPortal />} />
             <Route path="tenants" element={<TenantsDashboard />} />
+            <Route path="reports" element={<Reports />} />
             <Route path="settings" element={<SettingsLayout />}>
               <Route index element={<Navigate to="personal" replace />} />
               <Route path="personal" element={<Personal />} />

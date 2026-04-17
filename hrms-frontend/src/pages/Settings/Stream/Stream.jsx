@@ -3,6 +3,7 @@ import { Plus, Edit, Trash2 } from 'lucide-react';
 import { useQuery, useMutation } from '../../../api/apollo.js';
 import { GET_STREAMS, CREATE_STREAM, UPDATE_STREAM } from '../../../api/settingsQueries.js';
 import Modal from '../../../components/Modal';
+import SettingsPageSkeleton from '../../../components/SettingsPageSkeleton/SettingsPageSkeleton';
 
 export default function Stream() {
   const { data, loading, error } = useQuery(GET_STREAMS);
@@ -13,7 +14,7 @@ export default function Stream() {
   const [isProgramModalOpen, setIsProgramModalOpen] = useState(false);
   const [editingProgramIndex, setEditingProgramIndex] = useState(null);
 
-  if (loading) return <p className="text-center py-4 text-muted">Loading stream data...</p>;
+  if (loading) return <SettingsPageSkeleton />;
   if (error) return <p className="text-center py-4 text-danger">Error: {error.message}</p>;
 
   const streamInfo = data?.getStreams?.[0] || null;

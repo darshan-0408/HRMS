@@ -176,6 +176,11 @@ const approvalsResolvers = {
             reason: mr.reason,
             status: mr.status,
             hodApproval: mr.hodApproval || 'pending',
+            adminApproval: mr.adminApproval || 'pending',
+            hodDecision: mr.hodDecision || 'pending',
+            adminDecision: mr.adminDecision || 'pending',
+            hodRemarks: mr.hodRemarks,
+            adminRemarks: mr.adminRemarks,
             reqDate: item.requestedDate,
           };
         }

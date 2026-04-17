@@ -49,6 +49,7 @@ export const getStatusBadgeClass = (status) => {
     approved: 'badge-approved',
     rejected: 'badge-rejected',
     cancelled: 'badge-cancelled',
+    closed: 'badge-closed',
   };
   return map[status?.toLowerCase()] || 'badge-inactive';
 };

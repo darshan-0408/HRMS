@@ -3,6 +3,7 @@ import { useQuery, useMutation } from '../../../api/apollo.js';
 import { GET_USERS, UPDATE_USER_ROLE, TOGGLE_USER_STATUS } from '../../../api/userQueries.js';
 import { Search, MoreVertical, ShieldAlert } from 'lucide-react';
 import styles from './UserManagement.module.css';
+import TableSkeleton from '../../../components/TableSkeleton/TableSkeleton';
 
 const UserActionMenu = ({ user, onChangeRole, onToggleStatus }) => {
   const [open, setOpen] = useState(false);
@@ -83,7 +84,7 @@ export default function UserManagement() {
 
   // Derived filtered users based on activeTab
   const displayedUsers = users.filter((u) => {
-    if (activeTab === 'users') return u.role === 'member';
+    if (activeTab === 'users') return u.role === 'member' || u.role === 'hod';
     if (activeTab === 'admins') return u.role === 'admin';
     return true;
   });
@@ -116,7 +117,7 @@ export default function UserManagement() {
             <Search size={16} className={styles.searchIcon} />
             <input
               type="text"
-              placeholder="Search by name or email..."
+              placeholder="Search by email..."
               className={styles.searchInput}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
@@ -157,9 +158,7 @@ export default function UserManagement() {
         </div>
       )}
 
-      {loading ? (
-        <p style={{ padding: '2rem', textAlign: 'center' }}>Loading users...</p>
-      ) : error ? (
+      {error ? (
         <p style={{ padding: '2rem', textAlign: 'center', color: '#ef4444' }}>{error.message}</p>
       ) : (
         <div className={styles.tableWrapper}>
@@ -174,7 +173,9 @@ export default function UserManagement() {
               </tr>
             </thead>
             <tbody>
-              {displayedUsers.length === 0 ? (
+              {loading ? (
+                <TableSkeleton cols={isOwner ? 5 : 4} rows={5} badgeCol={3} />
+              ) : displayedUsers.length === 0 ? (
                 <tr>
                   <td colSpan={isOwner ? 5 : 4} style={{ textAlign: 'center', padding: '3rem', color: '#94a3b8' }}>
                     No users found matching your criteria.
@@ -188,7 +189,7 @@ export default function UserManagement() {
                         {u.employee ? u.employee.name : 'Unlinked User'}
                       </div>
                       <div style={{ fontSize: '0.75rem', color: '#64748b' }}>
-                        {u.employee ? u.employee.empId : u.username}
+                        {u.employee ? u.employee.empId : '—'}
                       </div>
                     </td>
                     <td>{u.email}</td>

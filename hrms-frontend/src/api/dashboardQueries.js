@@ -1,8 +1,8 @@
 import { gql } from './apollo.js';
 
 export const GET_DASHBOARD_STATS = gql`
-  query GetDashboardStats {
-    getDashboardStats {
+  query GetDashboardStats($departmentId: ID) {
+    getDashboardStats(departmentId: $departmentId) {
       totalEmployees
       pendingLeaves
       pendingApprovals

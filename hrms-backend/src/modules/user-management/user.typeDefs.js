@@ -7,15 +7,18 @@ const userTypeDefs = gql`
     firstName: String!
     lastName: String!
     name: String!
+    mobile: String
+    department: Department
   }
 
   type ExtendedUser {
     _id: ID!
-    username: String!
+
     email: String!
     role: String!
     isActive: Boolean!
     employee_id: ID
+    departmentId: ID
     employee: EmployeeInfo
     requiresPasswordChange: Boolean!
     createdAt: String!

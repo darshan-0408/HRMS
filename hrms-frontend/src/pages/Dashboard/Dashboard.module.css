@@ -103,6 +103,29 @@
   display: flex;
   flex-direction: column;
   gap: 12px;
+  max-height: 340px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+/* Styled scrollbar for card lists */
+.listContainer::-webkit-scrollbar {
+  width: 5px;
+}
+
+.listContainer::-webkit-scrollbar-track {
+  background: transparent;
+  border-radius: 10px;
+}
+
+.listContainer::-webkit-scrollbar-thumb {
+  background: var(--color-border);
+  border-radius: 10px;
+  transition: background 0.2s;
+}
+
+.listContainer::-webkit-scrollbar-thumb:hover {
+  background: var(--text-muted);
 }
 
 .listItem {

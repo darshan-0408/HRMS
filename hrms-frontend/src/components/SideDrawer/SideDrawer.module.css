@@ -39,7 +39,11 @@
   border: none;
   background: transparent;
 }
-.closeBtn:hover { background: var(--color-bg); color: var(--text-primary); }
+
+.closeBtn:hover {
+  background: var(--color-bg);
+  color: var(--text-primary);
+}
 
 .body {
   flex: 1;

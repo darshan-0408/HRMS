@@ -13,6 +13,11 @@ export default gql`
     reason: String
     status: String
     hodApproval: String
+    adminApproval: String
+    hodDecision: String
+    adminDecision: String
+    hodRemarks: String
+    adminRemarks: String
     reqDate: String
   }
 
@@ -54,6 +59,6 @@ export default gql`
     createMovement(input: CreateMovementInput!): Movement!
     updateMovement(id: ID!, input: UpdateMovementInput!): Movement!
     cancelMovement(id: ID!): Movement!
-    updateMovementStatus(id: ID!, status: String!): Movement!
+    updateMovementStatus(id: ID!, status: String!, role: String, remarks: String): Movement!
   }
 `;

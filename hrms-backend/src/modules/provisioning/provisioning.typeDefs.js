@@ -2,12 +2,10 @@ import gql from 'graphql-tag';
 
 const provisioningTypeDefs = gql`
   input TenantRegistrationInput {
-    name: String!
+    institutionName: String!
     code: String!
     ownerEmail: String!
     ownerPassword: String!
-    adminEmail: String!
-    adminPassword: String!
     logoUrl: String
   }
 
@@ -16,7 +14,6 @@ const provisioningTypeDefs = gql`
     message: String!
     tenant: Tenant
     owner: User
-    admin: User
   }
 
   extend type Query {

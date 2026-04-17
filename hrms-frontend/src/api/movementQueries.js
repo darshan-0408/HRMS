@@ -15,6 +15,11 @@ export const GET_MOVEMENTS = gql`
         reason
         status
         hodApproval
+        adminApproval
+        hodDecision
+        adminDecision
+        hodRemarks
+        adminRemarks
         reqDate
       }
       total
@@ -39,6 +44,11 @@ export const GET_EMPLOYEE_MOVEMENTS = gql`
         reason
         status
         hodApproval
+        adminApproval
+        hodDecision
+        adminDecision
+        hodRemarks
+        adminRemarks
         reqDate
       }
       total
@@ -65,11 +75,16 @@ export const CANCEL_MOVEMENT = gql`
 `;
 
 export const UPDATE_MOVEMENT_STATUS = gql`
-  mutation UpdateMovementStatus($id: ID!, $status: String!) {
-    updateMovementStatus(id: $id, status: $status) {
+  mutation UpdateMovementStatus($id: ID!, $status: String!, $role: String, $remarks: String) {
+    updateMovementStatus(id: $id, status: $status, role: $role, remarks: $remarks) {
       _id
       status
       hodApproval
+      adminApproval
+      hodDecision
+      adminDecision
+      hodRemarks
+      adminRemarks
     }
   }
 `;

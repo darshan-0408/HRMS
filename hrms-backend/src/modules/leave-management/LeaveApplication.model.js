@@ -23,14 +23,19 @@ const leaveApplicationSchema = new mongoose.Schema({
   },
   deptAdminApproval: {
     type: String,
-    enum: ['pending', 'approved', 'rejected'],
+    enum: ['pending', 'approved', 'rejected', 'closed'],
     default: 'pending'
   },
   adminApproval: {
     type: String,
-    enum: ['pending', 'approved', 'rejected'],
+    enum: ['pending', 'approved', 'rejected', 'closed'],
     default: 'pending'
-  }
+  },
+  // Store the actual original decision of HOD and Admin (never overwritten to 'closed')
+  deptAdminDecision: { type: String, enum: ['pending', 'approved', 'rejected'], default: 'pending' },
+  adminDecision: { type: String, enum: ['pending', 'approved', 'rejected'], default: 'pending' },
+  deptAdminRemarks: { type: String, default: null },
+  adminRemarks: { type: String, default: null }
 }, {
   timestamps: { createdAt: 'created_at', updatedAt: 'updated_at' }
 });

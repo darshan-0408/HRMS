@@ -14,18 +14,18 @@ export const generateEmpId = async () => {
     .lean();
 
   if (!lastEmployee || !lastEmployee.empId) {
-    return 'em1001';
+    return 'EM1001';
   }
 
   // Extract the numeric part (e.g., "em1001" -> 1001)
   const match = lastEmployee.empId.match(/\d+/);
   if (!match) {
-    return 'em1001';
+    return 'EM1001';
   }
 
   const nextNumber = parseInt(match[0], 10) + 1;
 
   // Ensure we maintain at least 4 digits if it's less than 1000 for some reason,
   // but starting from 1001 it's naturally 4+ digits.
-  return `em${nextNumber < 1001 ? 1001 : nextNumber}`;
+  return `EM${nextNumber < 1001 ? 1001 : nextNumber}`;
 };

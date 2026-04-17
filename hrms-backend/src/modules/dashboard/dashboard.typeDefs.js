@@ -41,7 +41,7 @@ const dashboardTypeDefs = gql`
   }
 
   extend type Query {
-    getDashboardStats: DashboardStats
+    getDashboardStats(departmentId: ID): DashboardStats
   }
 `;
 

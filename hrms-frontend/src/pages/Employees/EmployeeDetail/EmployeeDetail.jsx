@@ -12,6 +12,9 @@ import AttendanceTab from './tabs/AttendanceTab/AttendanceTab';
 import MovementTab from './tabs/MovementTab/MovementTab';
 import LeaveTab from './tabs/LeaveTab/LeaveTab';
 import EventRegisterTab from './tabs/EventRegisterTab/EventRegisterTab';
+import MuiTabs from '@mui/material/Tabs';
+import MuiTab from '@mui/material/Tab';
+import { ThemeProvider, createTheme } from '@mui/material/styles';
 
 export default function EmployeeDetail() {
   const { id } = useParams();
@@ -35,7 +38,11 @@ export default function EmployeeDetail() {
   const employee = data?.getEmployee;
   if (!employee) return <div className="page-wrapper" style={{ padding: 24 }}>Employee not found.</div>;
 
-  const displayName = employee.name || `${employee.firstName} ${employee.lastName}`;
+  const cap = (s) => s ? s.charAt(0).toUpperCase() + s.slice(1).toLowerCase() : '';
+  const titlePrefix = employee.title ? `${employee.title}. ` : '';
+  const displayName = employee.name
+    ? (employee.title ? `${employee.title}. ${employee.name}` : employee.name)
+    : `${titlePrefix}${cap(employee.firstName)} ${cap(employee.lastName)}`;
 
   const handleRelieve = () => {
     if (window.confirm('Are you sure you want to relieve this employee?')) {
@@ -108,15 +115,44 @@ export default function EmployeeDetail() {
         </div>
       </div>
 
-      {/* Tabs Bar */}
+      {/* Tabs Bar — MUI scrollable */}
       <div className={styles.tabsContainer}>
-        <div className="tabs-bar">
+        <MuiTabs
+          value={activeTab}
+          onChange={(e, newVal) => setActiveTab(newVal)}
+          variant="scrollable"
+          scrollButtons="auto"
+          allowScrollButtonsMobile
+          sx={{
+            minHeight: 44,
+            '& .MuiTabs-indicator': {
+              backgroundColor: '#4f46e5',
+              height: '3px',
+              borderRadius: '3px 3px 0 0',
+            },
+            '& .MuiTab-root': {
+              textTransform: 'none',
+              fontFamily: 'inherit',
+              fontWeight: 500,
+              fontSize: '14px',
+              color: '#6b7280',
+              minHeight: 44,
+              padding: '0 16px',
+              '&.Mui-selected': {
+                color: '#4f46e5',
+                fontWeight: 600,
+              },
+            },
+            '& .MuiTabs-scrollButtons': {
+              color: '#6b7280',
+              '&.Mui-disabled': { opacity: 0.3 },
+            },
+          }}
+        >
           {tabs.map((t) => (
-            <button key={t.id} className={`tab-btn ${activeTab === t.id ? 'active' : ''}`} onClick={() => setActiveTab(t.id)}>
-              {t.label}
-            </button>
+            <MuiTab key={t.id} value={t.id} label={t.label} />
           ))}
-        </div>
+        </MuiTabs>
       </div>
 
       {/* Tab Content */}
@@ -125,7 +161,7 @@ export default function EmployeeDetail() {
         {activeTab === 'attendance' && <AttendanceTab employeeId={id} />}
         {activeTab === 'movements'  && <MovementTab employeeId={id} status={employee.status} />}
         {activeTab === 'leaves'     && <LeaveTab employeeId={id} employeeName={displayName} dept={employee.department?.deptName} status={employee.status} />}
-        {activeTab === 'events'     && <EventRegisterTab employeeId={id} />}
+        {activeTab === 'events'     && <EventRegisterTab employeeId={id} employee={employee} />}
       </div>
     </div>
   );

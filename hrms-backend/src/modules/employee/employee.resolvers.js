@@ -7,6 +7,39 @@ import { generateEmpId } from '../../utils/empIdGenerator.js';
 import User from '../../models/User.model.js';
 import { emitEvent } from '../event-register/emitEvent.js';
 
+async function getActorName(currentUser) {
+  if (!currentUser) return 'System';
+
+  let roleDisplay = '';
+  if (currentUser.role) {
+    const r = currentUser.role;
+    if (r === 'super-admin') roleDisplay = ' (Super Admin)';
+    else if (r === 'hod') roleDisplay = ' (HOD)';
+    else if (r === 'admin') roleDisplay = ' (Admin)';
+    else if (r === 'owner') roleDisplay = ' (Owner)';
+    else if (r !== 'member') roleDisplay = ` (${r.charAt(0).toUpperCase() + r.slice(1)})`;
+  }
+
+  if (currentUser.employee_id) {
+    const emp = await Employee.findById(currentUser.employee_id);
+    if (emp) {
+      const title = emp.title ? `${emp.title}. ` : '';
+      return `${title}${emp.firstName} ${emp.lastName}${roleDisplay}`.trim();
+    }
+  }
+  return `Administrator${roleDisplay}`;
+}
+
+async function getEmployeeName(employeeId) {
+  if (!employeeId) return 'Employee';
+  const emp = await Employee.findById(employeeId);
+  if (emp) {
+    const title = emp.title ? `${emp.title}. ` : '';
+    return `${title}${emp.firstName} ${emp.lastName}`.trim();
+  }
+  return 'Employee';
+}
+
 const buildFilter = (filter = {}) => {
   const query = { isDeleted: false };
   if (filter.status) query.status = filter.status;
@@ -71,7 +104,16 @@ const employeeResolvers = {
   },
 
   Mutation: {
-    createEmployee: async (_, { input }) => {
+    createEmployee: async (_, { input }, { currentUser }) => {
+      // Validate unique email
+      if (input.email) {
+        const existingEmailUser = await User.findOne({ email: input.email.toLowerCase() });
+        const existingEmailEmployee = await Employee.findOne({ email: input.email.toLowerCase() });
+        if (existingEmailUser || existingEmailEmployee) {
+          throw new Error('Email ID already exists. Please use a unique email address.');
+        }
+      }
+
       // Validate cross-entity refs
       if (input.departmentId) {
         const dept = await Department.findOne({ _id: input.departmentId, isDeleted: false });
@@ -88,27 +130,29 @@ const employeeResolvers = {
       // Auto-provision User Account
       try {
         await User.create({
-          username: input.email,
+
           email: input.email,
           password: 'Qwerty@123',
           role: 'member',
           requiresPasswordChange: true,
           employee_id: employee._id,
-          // Extract the automatically applied tenant_id from the employee model
-          tenant_id: employee.tenant_id
+          // Extract explicitly from currentUser scope to avoid async hook desyncs
+          tenant_id: currentUser?.tenant_id || employee.tenant_id
         });
       } catch (err) {
         console.error('Failed to provision user for employee:', err.message);
       }
 
       // Emit lifecycle event
+      const actorName = await getActorName(currentUser);
+      const joinedName = `${employee.title ? employee.title + '. ' : ''}${employee.firstName} ${employee.lastName}`.trim();
       emitEvent({
         employeeId: employee._id,
         eventType: 'lifecycle',
         eventAction: 'lifecycle.joined',
         tags: ['lifecycle', 'joined'],
-        title: `Employee Joined — ${employee.firstName} ${employee.lastName}`,
-        description: `Emp ID: ${empId}, DOJ: ${input.doj}`,
+        title: `Employee Joined — ${joinedName}`,
+        description: `${actorName} added employee ${joinedName} (Emp ID: ${empId}) to the system. DOJ: ${input.doj}`,
         metadata: { empId, departmentId: input.departmentId, designationId: input.designationId, doj: input.doj },
         sourceCollection: 'Employee',
         sourceDocumentId: employee._id,
@@ -118,8 +162,18 @@ const employeeResolvers = {
       return employee;
     },
 
-    updateEmployee: async (_, { id, input }) => {
+    updateEmployee: async (_, { id, input }, { currentUser }) => {
       const oldEmployee = await Employee.findById(id).lean();
+
+      // Validate unique email if changing
+      if (input.email && input.email.toLowerCase() !== (oldEmployee.email || '').toLowerCase()) {
+        const existingEmailUser = await User.findOne({ email: input.email.toLowerCase() });
+        const existingEmailEmployee = await Employee.findOne({ email: input.email.toLowerCase() });
+        if (existingEmailUser || existingEmailEmployee) {
+          throw new Error('Email ID already exists. Please use a unique email address.');
+        }
+      }
+
       if (input.departmentId) {
         const dept = await Department.findOne({ _id: input.departmentId, isDeleted: false });
         if (!dept) throw new Error('Department not found or has been deleted');
@@ -129,6 +183,18 @@ const employeeResolvers = {
         if (!desig) throw new Error('Designation not found or has been deleted');
       }
       const updated = await Employee.findByIdAndUpdate(id, input, { new: true, runValidators: true });
+
+      // Synchronize User collection email if the email was successfully changed
+      if (input.email && input.email.toLowerCase() !== (oldEmployee.email || '').toLowerCase()) {
+        try {
+          await User.findOneAndUpdate(
+            { employee_id: id },
+            { email: input.email.toLowerCase() }
+          );
+        } catch (err) {
+          console.error('Failed to sync updated email to User collection:', err.message);
+        }
+      }
 
       // Detect changed fields for event metadata
       const changedFields = [];
@@ -141,13 +207,18 @@ const employeeResolvers = {
       }
 
       if (changedFields.length > 0) {
+        const actorName = await getActorName(currentUser);
+        const empName = await getEmployeeName(id);
+        const isSelf = currentUser && currentUser.employee_id && currentUser.employee_id.toString() === id.toString();
         emitEvent({
           employeeId: id,
           eventType: 'lifecycle',
           eventAction: 'lifecycle.profile_updated',
           tags: ['lifecycle', 'profile-updated', ...changedFields],
-          title: `Profile Updated — ${changedFields.join(', ')}`,
-          description: `Fields changed: ${changedFields.join(', ')}`,
+          title: `Profile Updated by ${actorName}`,
+          description: isSelf
+              ? `${actorName} updated their own profile fields: ${changedFields.join(', ')}`
+              : `${actorName} updated profile fields for ${empName}: ${changedFields.join(', ')}`,
           metadata: { changedFields, oldValues: oldEmployee ? Object.fromEntries(changedFields.map(f => [f, oldEmployee[f]])) : {} },
           sourceCollection: 'Employee',
           sourceDocumentId: id,
@@ -157,7 +228,7 @@ const employeeResolvers = {
       return updated;
     },
 
-    deleteEmployee: async (_, { id }) => {
+    deleteEmployee: async (_, { id }, { currentUser }) => {
       const emp = await Employee.findByIdAndUpdate(id, { status: 'inactive' }, { new: true });
       if (emp) {
         // Deactivate User login natively
@@ -165,13 +236,15 @@ const employeeResolvers = {
           await User.findOneAndUpdate({ employee_id: id }, { isActive: false });
         } catch(e) {}
 
+        const actorName = await getActorName(currentUser);
+        const relievedName = `${emp.title ? emp.title + '. ' : ''}${emp.firstName} ${emp.lastName}`.trim();
         emitEvent({
           employeeId: id,
           eventType: 'lifecycle',
           eventAction: 'lifecycle.relieved',
           tags: ['lifecycle', 'relieved', 'status-change'],
-          title: `Employee Relieved — ${emp.firstName} ${emp.lastName}`,
-          description: `Status changed to inactive`,
+          title: `Employee Relieved by ${actorName}`,
+          description: `${actorName} relieved ${relievedName}. Status changed to inactive.`,
           metadata: { empId: emp.empId, relieveDate: new Date().toISOString() },
           sourceCollection: 'Employee',
           sourceDocumentId: id,
@@ -181,7 +254,7 @@ const employeeResolvers = {
       return emp;
     },
 
-    restoreEmployee: async (_, { id }) => {
+    restoreEmployee: async (_, { id }, { currentUser }) => {
       const emp = await Employee.findByIdAndUpdate(id, { isDeleted: false, status: 'active' }, { new: true });
       if (emp) {
         // Reactivate User login when restoring
@@ -190,13 +263,15 @@ const employeeResolvers = {
           await User.findOneAndUpdate({ employee_id: id }, { isActive: true, role: 'member' });
         } catch(e) {}
 
+        const actorName = await getActorName(currentUser);
+        const reactivatedName = `${emp.title ? emp.title + '. ' : ''}${emp.firstName} ${emp.lastName}`.trim();
         emitEvent({
           employeeId: id,
           eventType: 'lifecycle',
           eventAction: 'lifecycle.reactivated',
           tags: ['lifecycle', 'reactivated', 'status-change'],
-          title: `Employee Reactivated — ${emp.firstName} ${emp.lastName}`,
-          description: `Status restored to active`,
+          title: `Employee Reactivated by ${actorName}`,
+          description: `${actorName} reactivated ${reactivatedName}. Status restored to active.`,
           metadata: { empId: emp.empId, reactivationDate: new Date().toISOString() },
           sourceCollection: 'Employee',
           sourceDocumentId: id,

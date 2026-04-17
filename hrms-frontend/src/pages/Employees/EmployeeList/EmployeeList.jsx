@@ -7,6 +7,7 @@ import { LIST_EMPLOYEES } from '../../../api/employeeQueries';
 import { GET_DEPARTMENTS } from '../../../api/settingsQueries';
 import { getStatusBadgeClass, formatStatus } from '../../../utils';
 import Pagination from '../../../components/Pagination';
+import DeptBadge from '../../../components/DeptBadge/DeptBadge';
 import { useCurrentUser } from '../../../utils/useCurrentUser';
 
 export default function EmployeeList() {
@@ -42,10 +43,13 @@ export default function EmployeeList() {
     setPage(1);
   };
 
+  const hodDepartmentName = departments.find(d => d._id === user.departmentId)?.deptName || 'Your Department';
+
   return (
     <div className="page-wrapper">
       <div className="page-header">
         <h2 className="page-title">Employees</h2>
+        {user.isHOD && <DeptBadge name={hodDepartmentName} />}
         {user.canManageEmployees && (
           <button className="btn btn-primary" onClick={() => navigate('/employees/add')}>
             <Plus size={16} /> Add Employee
@@ -68,10 +72,12 @@ export default function EmployeeList() {
 
           <div className="filter-bar">
             <div className={styles.filterIcon}><Filter size={16} /> Filters</div>
-            <select name="departmentId" className="filter-select" value={filters.departmentId} onChange={handleFilterChange}>
-              <option value="">All Departments</option>
-              {departments.map(d => <option key={d._id} value={d._id}>{d.deptName}</option>)}
-            </select>
+            {!user.isHOD && (
+              <select name="departmentId" className="filter-select" value={filters.departmentId} onChange={handleFilterChange}>
+                <option value="">All Departments</option>
+                {departments.map(d => <option key={d._id} value={d._id}>{d.deptName}</option>)}
+              </select>
+            )}
             <select name="status" className="filter-select" value={filters.status} onChange={handleFilterChange}>
               <option value="active">Active</option>
               <option value="inactive">Inactive</option>
@@ -79,7 +85,6 @@ export default function EmployeeList() {
           </div>
         </div>
 
-        {loading && <p className="text-muted text-center py-4">Loading employees...</p>}
         {error && <p className="text-danger text-center py-4">Error: {error.message}</p>}
 
         <div className="table-wrapper" style={{ borderRadius: 0, border: 'none', boxShadow: 'none' }}>
@@ -91,7 +96,19 @@ export default function EmployeeList() {
               </tr>
             </thead>
             <tbody>
-              {employees.length > 0 ? employees.map((emp) => (
+              {loading ? (
+                Array.from({ length: 8 }).map((_, i) => (
+                  <tr key={`skel-${i}`}>
+                    <td><span className={styles.skeleton} style={{ width: 72 }} /></td>
+                    <td><span className={styles.skeleton} style={{ width: 130 }} /></td>
+                    <td><span className={styles.skeleton} style={{ width: 110 }} /></td>
+                    <td><span className={styles.skeleton} style={{ width: 100 }} /></td>
+                    <td><span className={styles.skeleton} style={{ width: 90 }} /></td>
+                    <td><span className={styles.skeleton} style={{ width: 60, height: 22, borderRadius: 99 }} /></td>
+                    <td style={{ textAlign: 'right', paddingRight: 16 }}><span className={styles.skeletonCircle} style={{ width: 36, height: 36 }} /></td>
+                  </tr>
+                ))
+              ) : employees.length > 0 ? employees.map((emp) => (
                 <tr key={emp._id}>
                   <td><span className="badge badge-active">{emp.empId}</span></td>
                   <td className="font-bold">{emp.name || `${emp.firstName} ${emp.lastName}`}</td>
@@ -111,7 +128,7 @@ export default function EmployeeList() {
                   </td>
                 </tr>
               )) : (
-                !loading && <tr><td colSpan="7"><p className="text-center text-muted py-4">No employees found.</p></td></tr>
+                <tr><td colSpan="7"><p className="text-center text-muted py-4">No employees found.</p></td></tr>
               )}
             </tbody>
           </table>

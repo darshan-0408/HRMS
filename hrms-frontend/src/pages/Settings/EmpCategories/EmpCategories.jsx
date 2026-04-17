@@ -6,6 +6,7 @@ import {
 } from '../../../api/settingsQueries';
 import Modal from '../../../components/Modal';
 import DeleteConfirmModal from '../../../components/DeleteConfirmModal/DeleteConfirmModal';
+import TableSkeleton from '../../../components/TableSkeleton/TableSkeleton';
 
 export default function EmpCategories() {
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -53,13 +54,14 @@ export default function EmpCategories() {
         <h3 style={{ fontSize: 'var(--font-size-lg)', fontWeight: 'var(--font-weight-bold)' }}>Employee Categories</h3>
         <button className="btn btn-primary" onClick={openNew}><Plus size={16} /> Add Category</button>
       </div>
-      {loading && <p className="text-muted text-center py-4">Loading...</p>}
       {error && <p className="text-danger text-center py-4">Error: {error.message}</p>}
       <div className="table-wrapper" style={{ border: 'none', borderRadius: 0, boxShadow: 'none' }}>
         <table className="data-table">
           <thead><tr><th>Category Name</th><th style={{ textAlign: 'right' }}>Actions</th></tr></thead>
           <tbody>
-            {categories.length > 0 ? categories.map(d => (
+            {loading ? (
+              <TableSkeleton cols={2} rows={5} />
+            ) : categories.length > 0 ? categories.map(d => (
               <tr key={d._id}>
                 <td className="font-bold text-primary">{d.name}</td>
                 <td style={{ textAlign: 'right' }}>

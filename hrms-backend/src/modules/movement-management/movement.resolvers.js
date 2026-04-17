@@ -10,6 +10,39 @@ function timeToMinutes(timeStr) {
   return h * 60 + m;
 }
 
+async function getActorName(currentUser) {
+  if (!currentUser) return 'System';
+
+  let roleDisplay = '';
+  if (currentUser.role) {
+    const r = currentUser.role;
+    if (r === 'super-admin') roleDisplay = ' (Super Admin)';
+    else if (r === 'hod') roleDisplay = ' (HOD)';
+    else if (r === 'admin') roleDisplay = ' (Admin)';
+    else if (r === 'owner') roleDisplay = ' (Owner)';
+    else if (r !== 'member') roleDisplay = ` (${r.charAt(0).toUpperCase() + r.slice(1)})`;
+  }
+
+  if (currentUser.employee_id) {
+    const emp = await Employee.findById(currentUser.employee_id);
+    if (emp) {
+      const title = emp.title ? `${emp.title}. ` : '';
+      return `${title}${emp.firstName} ${emp.lastName}${roleDisplay}`.trim();
+    }
+  }
+  return `Administrator${roleDisplay}`;
+}
+
+async function getEmployeeName(employeeId) {
+  if (!employeeId) return 'Employee';
+  const emp = await Employee.findById(employeeId);
+  if (emp) {
+    const title = emp.title ? `${emp.title}. ` : '';
+    return `${title}${emp.firstName} ${emp.lastName}`.trim();
+  }
+  return 'Employee';
+}
+
 function formatMovementResult(obj) {
   return {
     _id: obj._id,
@@ -23,6 +56,11 @@ function formatMovementResult(obj) {
     reason: obj.reason,
     status: obj.status,
     hodApproval: obj.hodApproval || 'pending',
+    adminApproval: obj.adminApproval || 'pending',
+    hodDecision: obj.hodDecision || 'pending',
+    adminDecision: obj.adminDecision || 'pending',
+    hodRemarks: obj.hodRemarks,
+    adminRemarks: obj.adminRemarks,
     reqDate: obj.createdAt.toISOString().split('T')[0],
   };
 }
@@ -104,6 +142,11 @@ const movementResolvers = {
           reason: d.reason,
           status: d.status,
           hodApproval: d.hodApproval || 'pending',
+          adminApproval: d.adminApproval || 'pending',
+          hodDecision: d.hodDecision || 'pending',
+          adminDecision: d.adminDecision || 'pending',
+          hodRemarks: d.hodRemarks,
+          adminRemarks: d.adminRemarks,
           reqDate: d.createdAt.toISOString().split('T')[0],
         };
       });
@@ -130,6 +173,11 @@ const movementResolvers = {
           reason: d.reason,
           status: d.status,
           hodApproval: d.hodApproval || 'pending',
+          adminApproval: d.adminApproval || 'pending',
+          hodDecision: d.hodDecision || 'pending',
+          adminDecision: d.adminDecision || 'pending',
+          hodRemarks: d.hodRemarks,
+          adminRemarks: d.adminRemarks,
           reqDate: d.createdAt.toISOString().split('T')[0],
         };
       });
@@ -147,7 +195,9 @@ const movementResolvers = {
       today.setHours(0,0,0,0);
       const diffDays = Math.floor((mDate - today) / (1000 * 60 * 60 * 24));
 
-      if (diffDays < setting.daysBeforeApply) {
+      const isAdminOrOwner = currentUser && ['admin', 'owner', 'super-admin'].includes(currentUser.role);
+
+      if (!isAdminOrOwner && diffDays < setting.daysBeforeApply) {
         throw new Error(`Movements must be applied at least ${setting.daysBeforeApply} days in advance.`);
       }
 
@@ -195,24 +245,36 @@ const movementResolvers = {
         throw new Error(`Maximum movement limit reached for this ${setting.limitFrequency} period.`);
       }
 
-      // Determine status based on caller role and auto-approval setting
+      // Determine initial status based on caller role and auto-approval setting
       const callerRole = currentUser?.role || 'admin';
       let status = 'pending';
       let hodApproval = 'pending';
+      let adminApproval = 'pending';
+      let hodDecision = 'pending';
+      let adminDecision = 'pending';
 
       if (callerRole === 'admin' || callerRole === 'owner') {
-        // Admin/Owner applying = auto-approved
+        // Admin/Owner applying = fully approved (they are the final authority)
         status = 'approved';
         hodApproval = 'approved';
+        adminApproval = 'approved';
+        hodDecision = 'approved';
+        adminDecision = 'approved';
       } else if (callerRole === 'hod') {
-        // HOD applying for their dept employee = auto-approved
-        status = 'approved';
+        // HOD applying = HOD auto-approved, admin depends on setting
         hodApproval = 'approved';
-      } else if (setting.autoApprovalEnabled) {
-        status = 'approved';
-        hodApproval = 'approved';
+        hodDecision = 'approved';
+        if (setting.autoApprovalEnabled) {
+          // Auto-approval ON: admin auto-approved too
+          adminApproval = 'approved';
+          adminDecision = 'approved';
+          status = 'approved';
+        } else {
+          // Auto-approval OFF: waiting for admin manual approval
+          status = 'pending';
+        }
       }
-      // else member: status stays 'pending', hodApproval stays 'pending'
+      // else member: all stay 'pending' — needs HOD first, then admin (or auto-approve after HOD)
 
       const m = await Movement.create({
         employeeId: input.employeeId,
@@ -222,19 +284,28 @@ const movementResolvers = {
         reason: input.reason,
         status,
         hodApproval,
+        adminApproval,
+        hodDecision,
+        adminDecision,
       });
 
       const d = await Movement.findById(m._id).populate({ path: 'employeeId', populate: { path: 'departmentId' } });
       const obj = d.toObject();
 
       // Emit movement events
+      const actorName = await getActorName(currentUser);
+      const empName = await getEmployeeName(input.employeeId);
+      const isSelf = currentUser && currentUser.employee_id && currentUser.employee_id.toString() === input.employeeId.toString();
+
       emitEvent({
         employeeId: input.employeeId,
         eventType: 'movement',
         eventAction: 'movement.applied',
         tags: ['movement', 'applied'],
-        title: `Movement Applied (${input.startTime} - ${input.endTime})`,
-        description: `Reason: ${input.reason}`,
+        title: `Movement Applied by ${actorName}`,
+        description: isSelf
+          ? `${actorName} applied for movement. Reason: ${input.reason}`
+          : `${actorName} applied for movement on behalf of ${empName}. Reason: ${input.reason}`,
         metadata: { movementDate: input.movementDate, startTime: input.startTime, endTime: input.endTime, reason: input.reason },
         sourceCollection: 'Movement',
         sourceDocumentId: m._id,
@@ -246,8 +317,8 @@ const movementResolvers = {
           eventType: 'movement',
           eventAction: 'movement.approved',
           tags: ['movement', 'approved'],
-          title: `Movement Auto-Approved (${input.startTime} - ${input.endTime})`,
-          description: `Auto-approved by ${callerRole}`,
+          title: `Movement Auto-Approved by ${actorName}`,
+          description: `Movement was automatically approved upon application.`,
           metadata: { movementDate: input.movementDate, startTime: input.startTime, endTime: input.endTime },
           sourceCollection: 'Movement',
           sourceDocumentId: m._id,
@@ -267,10 +338,15 @@ const movementResolvers = {
           reason: obj.reason,
           status: obj.status,
           hodApproval: obj.hodApproval || 'pending',
+          adminApproval: obj.adminApproval || 'pending',
+          hodDecision: obj.hodDecision || 'pending',
+          adminDecision: obj.adminDecision || 'pending',
+          hodRemarks: obj.hodRemarks,
+          adminRemarks: obj.adminRemarks,
           reqDate: obj.createdAt.toISOString().split('T')[0],
       };
     },
-    updateMovement: async (_, { id, input }) => {
+    updateMovement: async (_, { id, input }, { currentUser }) => {
       const setting = await MovementSetting.findOne().sort({ createdAt: -1 });
       const m = await Movement.findById(id);
       if (!m) throw new Error('Movement not found');
@@ -289,13 +365,14 @@ const movementResolvers = {
       await m.save();
 
       // Emit update event
+      const actorName = await getActorName(currentUser);
       emitEvent({
         employeeId: m.employeeId,
         eventType: 'movement',
         eventAction: 'movement.updated',
         tags: ['movement', 'updated'],
-        title: `Movement Updated (${m.startTime} - ${m.endTime})`,
-        description: input.reason ? `Reason updated: ${input.reason}` : 'Time updated',
+        title: `Movement Updated by ${actorName}`,
+        description: `${actorName} updated the movement.` + (input.reason ? ` Reason: ${input.reason}` : ''),
         metadata: { startTime: m.startTime, endTime: m.endTime, reason: m.reason },
         sourceCollection: 'Movement',
         sourceDocumentId: id,
@@ -311,21 +388,28 @@ const movementResolvers = {
           endTime: obj.endTime,
           movementTime: `${obj.startTime} - ${obj.endTime}`,
           hodApproval: obj.hodApproval || 'pending',
+          adminApproval: obj.adminApproval || 'pending',
+          hodDecision: obj.hodDecision || 'pending',
+          adminDecision: obj.adminDecision || 'pending',
+          hodRemarks: obj.hodRemarks,
+          adminRemarks: obj.adminRemarks,
       };
     },
-    cancelMovement: async (_, { id }) => {
+    cancelMovement: async (_, { id }, { currentUser }) => {
       const existing = await Movement.findById(id);
       const m = await Movement.findByIdAndUpdate(id, { status: 'cancelled' }, { new: true });
 
       // Emit cancel event
       if (existing) {
+        const actorName = await getActorName(currentUser);
+        const movDate = existing.movementDate?.toISOString().split('T')[0];
         emitEvent({
           employeeId: existing.employeeId,
           eventType: 'movement',
           eventAction: 'movement.cancelled',
           tags: ['movement', 'cancelled'],
-          title: `Movement Cancelled (${existing.startTime} - ${existing.endTime})`,
-          description: `Movement on ${existing.movementDate?.toISOString().split('T')[0]} cancelled`,
+          title: `Movement Cancelled by ${actorName}`,
+          description: `${actorName} cancelled the movement originally scheduled for ${movDate}.`,
           metadata: { movementDate: existing.movementDate, startTime: existing.startTime, endTime: existing.endTime },
           sourceCollection: 'Movement',
           sourceDocumentId: id,
@@ -336,7 +420,7 @@ const movementResolvers = {
       return { _id: m._id, status: m.status, hodApproval: m.hodApproval || 'pending' };
     },
 
-    updateMovementStatus: async (_, { id, status }, { currentUser }) => {
+    updateMovementStatus: async (_, { id, status, role, remarks }, { currentUser }) => {
       if (!currentUser) throw new Error('Not authenticated');
 
       const m = await Movement.findById(id);
@@ -344,31 +428,84 @@ const movementResolvers = {
 
       if (m.status === 'cancelled') throw new Error('Cannot update a cancelled movement');
 
-      const role = currentUser.role;
+      const userRole = currentUser.role;
+      let approvalField;
 
-      if (role === 'hod') {
-        // HOD approval is final for movements
-        m.hodApproval = status;
-        m.status = status; // approved or rejected
-      } else if (role === 'admin' || role === 'owner') {
-        // Admin can override any decision
-        m.hodApproval = status;
-        m.status = status;
+      if (userRole === 'hod') {
+        approvalField = 'hodApproval';
+      } else if (userRole === 'admin' || userRole === 'owner') {
+        approvalField = role || 'admin';
       } else {
         throw new Error('You do not have permission to approve/reject movements');
+      }
+
+      if (approvalField === 'hodApproval' || approvalField === 'deptAdmin') {
+        // ═══ HOD is making a decision ═══
+        m.hodApproval = status;       // display status (may become 'closed' later if admin disagrees)
+        m.hodDecision = status;       // permanent record of what HOD decided
+        if (remarks) m.hodRemarks = remarks;
+
+        // Check auto-approval setting
+        const movementSetting = await MovementSetting.findOne().sort({ createdAt: -1 });
+        const autoApproval = movementSetting?.autoApprovalEnabled ?? false;
+
+        if (autoApproval && status === 'approved') {
+          // ── CASE: Auto-approval ON + HOD approved ──
+          // Admin auto-approves → both approved, final = approved
+          m.adminApproval = 'approved';
+          m.adminDecision = 'approved';
+          m.status = 'approved';
+        } else if (status === 'rejected') {
+          // ── CASE: HOD rejected ──
+          // Admin approval is still pending → overall stays 'pending'
+          // until admin makes their final decision (they can override HOD)
+          m.status = 'pending';
+        } else {
+          // ── CASE: Auto-approval OFF + HOD approved ──
+          // Waiting for admin to manually decide
+          m.status = 'pending';
+        }
+
+      } else if (approvalField === 'admin') {
+        // ═══ Admin is making a manual decision — this is FINAL ═══
+        m.adminDecision = status;     // permanent record of what Admin decided
+        if (remarks) m.adminRemarks = remarks;
+
+        const hodVote = m.hodDecision || m.hodApproval || 'pending';  // fallback for old documents
+        m.status = status;              // final status = admin's decision
+
+        if (hodVote === status) {
+          // ── HOD and Admin AGREE ──
+          // Both show their actual decision
+          // Scenarios:
+          //   HOD approved + Admin approved → both "approved", final "approved"
+          //   HOD rejected + Admin rejected → both "rejected", final "rejected"
+          m.hodApproval = status;
+          m.adminApproval = status;
+        } else {
+          // ── HOD and Admin DISAGREE ──
+          // Both show "closed"
+          // Scenarios:
+          //   HOD approved + Admin rejected → both "closed", final "rejected"
+          //   HOD rejected + Admin approved → both "closed", final "approved"
+          m.hodApproval = 'closed';
+          m.adminApproval = 'closed';
+        }
       }
 
       await m.save();
 
       // Emit status event
+      const actorName = await getActorName(currentUser);
+      let verb = status === 'approved' ? 'approved' : status === 'rejected' ? 'rejected' : 'updated';
       emitEvent({
         employeeId: m.employeeId,
         eventType: 'movement',
         eventAction: `movement.${status}`,
         tags: ['movement', status],
-        title: `Movement ${status.charAt(0).toUpperCase() + status.slice(1)} by ${role}`,
-        description: `${role} ${status} the movement`,
-        metadata: { role, status },
+        title: `Movement ${status.charAt(0).toUpperCase() + status.slice(1)} by ${actorName}`,
+        description: `${actorName} ${verb} the movement.`,
+        metadata: { role: userRole, status },
         sourceCollection: 'Movement',
         sourceDocumentId: id,
         effectiveDate: m.movementDate,
@@ -388,6 +525,11 @@ const movementResolvers = {
         reason: obj.reason,
         status: obj.status,
         hodApproval: obj.hodApproval || 'pending',
+        adminApproval: obj.adminApproval || 'pending',
+        hodDecision: obj.hodDecision || 'pending',
+        adminDecision: obj.adminDecision || 'pending',
+        hodRemarks: obj.hodRemarks,
+        adminRemarks: obj.adminRemarks,
         reqDate: obj.createdAt.toISOString().split('T')[0],
       };
     },

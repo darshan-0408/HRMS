@@ -1,17 +1,21 @@
 import styles from './Dashboard.module.css';
 import { useNavigate } from 'react-router-dom';
-import { Users, Clock, CalendarCheck, CheckSquare, Gift, UserPlus, ArrowRight } from 'lucide-react';
+import { Users, Clock, CalendarCheck, CheckSquare, Gift, UserPlus, ArrowRight, Building2 } from 'lucide-react';
 import { useQuery } from '../../api/apollo.js';
 import { GET_DASHBOARD_STATS } from '../../api/dashboardQueries';
 import TenantsDashboard from '../SuperAdmin/TenantsDashboard/TenantsDashboard';
 import { formatDateShort } from '../../utils';
+import DashboardSkeleton from '../../components/DashboardSkeleton/DashboardSkeleton';
 
 export default function Dashboard() {
   const navigate = useNavigate();
   const userData = JSON.parse(localStorage.getItem('user_data') || '{}');
   const isSuperAdmin = userData.role === 'super-admin';
 
+  const isHOD = userData.role === 'hod';
+
   const { data, loading } = useQuery(GET_DASHBOARD_STATS, {
+    variables: { departmentId: isHOD ? userData.departmentId : undefined },
     fetchPolicy: 'cache-and-network',
     skip: isSuperAdmin
   });
@@ -33,21 +37,28 @@ export default function Dashboard() {
   };
 
   if (loading && !stats) {
-    return (
-      <div className={`page-wrapper ${styles.dashboard}`}>
-        <div className="page-header" style={{ marginBottom: '16px' }}>
-          <h2 className="page-title">Dashboard Overview</h2>
-        </div>
-        <p className="text-muted text-center py-4">Loading dashboard...</p>
-      </div>
-    );
+    return <DashboardSkeleton />;
   }
 
   return (
     <div className={`page-wrapper ${styles.dashboard}`}>
-      <div className="page-header" style={{ marginBottom: '16px' }}>
-        <h2 className="page-title">Dashboard Overview</h2>
-        <span className="text-muted font-medium">As of {formatDateShort(todayStr)}</span>
+      <div className="page-header" style={{ marginBottom: '24px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+        <div>
+          <h2 className="page-title">Dashboard Overview</h2>
+          <span className="text-muted text-sm">As of {formatDateShort(todayStr)}</span>
+        </div>
+
+        {isHOD && userData.departmentName && (
+          <div style={{
+            display: 'flex', alignItems: 'center', gap: '8px',
+            backgroundColor: '#eff6ff', color: '#1d4ed8', border: '1px solid #dbeafe',
+            padding: '8px 16px', borderRadius: '50px', fontWeight: '600',
+            fontSize: '14px', boxShadow: '0 2px 4px rgba(0,0,0,0.05)'
+          }}>
+            <Building2 size={18} />
+            <span>{userData.departmentName}</span>
+          </div>
+        )}
       </div>
 
       {/* Top 4 Stats */}

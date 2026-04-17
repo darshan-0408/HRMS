@@ -4,7 +4,7 @@ export const GET_TENANTS = gql`
   query ListTenants {
     listTenants {
       _id
-      name
+      institutionName
       code
       email
       logoUrl
@@ -22,14 +22,11 @@ export const REGISTER_TENANT = gql`
       message
       tenant {
         _id
-        name
+        institutionName
         code
       }
       owner {
-        username
-      }
-      admin {
-        username
+        email
       }
     }
   }
@@ -39,7 +36,7 @@ export const TOGGLE_TENANT_STATUS = gql`
   mutation ToggleTenantStatus($id: ID!) {
     toggleTenantStatus(id: $id) {
       _id
-      name
+      institutionName
       isActive
     }
   }

@@ -1,23 +1,22 @@
 .container {
   display: flex;
   flex-direction: column;
+  height: calc(100vh - var(--header-height));
+  width: 100%;
 }
 
 .layout {
   display: flex;
-  gap: var(--space-6);
   flex: 1;
+  min-height: 0;
 }
 
 .sidebar {
-  width: 280px;
+  width: 260px;
   flex-shrink: 0;
-  background: var(--color-surface);
-  border-radius: var(--radius-lg);
-  border: 1px solid var(--color-border);
+  background: #e5e7eb; /* Darker grey */
+  border-right: 1px solid var(--color-border);
   padding: var(--space-4);
-  align-self: stretch;
-  box-shadow: var(--shadow-sm);
   overflow-y: auto;
 }
 
@@ -53,7 +52,9 @@
 .content {
   flex: 1;
   min-width: 0;
-  /* background: var(--color-surface); */ /* Using individual cards for child routes instead */
+  overflow-y: auto;
+  padding: var(--space-6) var(--space-8);
+  background: var(--color-bg);
 }
 
 /* Accordion sections */

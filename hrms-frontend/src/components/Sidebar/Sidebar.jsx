@@ -2,9 +2,13 @@ import styles from './Sidebar.module.css';
 import { NavLink, useLocation } from 'react-router-dom';
 import {
   LayoutDashboard, Users, CalendarCheck, ArrowRightLeft,
-  Clock, CheckSquare, Settings, ChevronRight, Building2, Shield, CalendarDays
+  Clock, CheckSquare, Settings, ChevronRight, Building2, Shield, CalendarDays, Lock, Eye, EyeOff, FileBarChart2
 } from 'lucide-react';
 import { useCurrentUser, ROLE_LABELS } from '../../utils/useCurrentUser';
+import { useState } from 'react';
+import { useMutation } from '../../api/apollo';
+import { CHANGE_PASSWORD_MUTATION } from '../../api/authQueries';
+import Modal from '../Modal';
 
 const saasNavItems = [
   { label: 'Platform Overview', icon: LayoutDashboard, path: '/' },
@@ -45,6 +49,7 @@ export default function Sidebar({ isCollapsed, onToggle }) {
         { label: 'Leave Applications', icon: CalendarCheck, path: '/leave-applications' },
         { label: 'Movement Register', icon: ArrowRightLeft, path: '/movement-register' },
         { label: 'Approvals', icon: CheckSquare, path: '/approvals' },
+        { label: 'Reports', icon: FileBarChart2, path: '/reports' },
       ];
     }
 
@@ -57,13 +62,12 @@ export default function Sidebar({ isCollapsed, onToggle }) {
       { label: 'Attendance', icon: Clock, path: '/attendance' },
       { label: 'Holidays', icon: CalendarDays, path: '/holidays' },
       { label: 'Approvals', icon: CheckSquare, path: '/approvals' },
+      { label: 'Reports', icon: FileBarChart2, path: '/reports' },
     ];
   };
 
   const navItems = getNavItems();
   const showSettings = user.canAccessSettings;
-
-  // For member, check active state differently (employee path includes ID)
   const checkActive = (path) => {
     if (user.isMember && path.startsWith('/employees/')) {
       return location.pathname.startsWith('/employees/');
@@ -124,16 +128,6 @@ export default function Sidebar({ isCollapsed, onToggle }) {
         )}
       </nav>
 
-      {/* Bottom */}
-      <div className={styles.sidebarBottom}>
-        <div className={styles.adminBadge}>
-          <div className={styles.adminAvatar}>{user.username[0]?.toUpperCase()}</div>
-          <div>
-            <p className={styles.adminName}>{user.username}</p>
-            <p className={styles.adminRole}>{user.displayRole}</p>
-          </div>
-        </div>
-      </div>
     </aside>
   );
 }

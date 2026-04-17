@@ -6,6 +6,7 @@ import {
 } from '../../../api/settingsQueries';
 import Modal from '../../../components/Modal';
 import DeleteConfirmModal from '../../../components/DeleteConfirmModal/DeleteConfirmModal';
+import TableSkeleton from '../../../components/TableSkeleton/TableSkeleton';
 
 export default function Designations() {
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -53,13 +54,14 @@ export default function Designations() {
         <h3 style={{ fontSize: 'var(--font-size-lg)', fontWeight: 'var(--font-weight-bold)' }}>Designations</h3>
         <button className="btn btn-primary" onClick={openNew}><Plus size={16} /> Add Designation</button>
       </div>
-      {loading && <p className="text-muted text-center py-4">Loading...</p>}
       {error && <p className="text-danger text-center py-4">Error: {error.message}</p>}
       <div className="table-wrapper" style={{ border: 'none', borderRadius: 0, boxShadow: 'none' }}>
         <table className="data-table">
           <thead><tr><th>Designation Name</th><th style={{ textAlign: 'right' }}>Actions</th></tr></thead>
           <tbody>
-            {designations.length > 0 ? designations.map(d => (
+            {loading ? (
+              <TableSkeleton cols={2} rows={5} />
+            ) : designations.length > 0 ? designations.map(d => (
               <tr key={d._id}>
                 <td className="font-bold text-primary">{d.name}</td>
                 <td style={{ textAlign: 'right' }}>

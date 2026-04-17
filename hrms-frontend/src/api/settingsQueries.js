@@ -5,7 +5,7 @@ export const GET_DEPARTMENTS = gql`
   query ListDepartments {
     listDepartments {
       _id deptName shortName deptCode admin adminContact hodUserId
-      hodUser { _id username email role }
+      hodUser { _id email role }
     }
   }
 `;
@@ -14,7 +14,7 @@ export const SET_DEPARTMENT_HOD = gql`
   mutation SetDepartmentHOD($departmentId: ID!, $userId: ID) {
     setDepartmentHOD(departmentId: $departmentId, userId: $userId) {
       _id deptName hodUserId
-      hodUser { _id username email role }
+      hodUser { _id email role }
     }
   }
 `;
@@ -144,5 +144,24 @@ export const UPDATE_STREAM = gql`
 export const DELETE_STREAM = gql`
   mutation DeleteStream($id: ID!) {
     deleteStream(id: $id)
+  }
+`;
+
+// ===== Institution Settings =====
+export const GET_INSTITUTION_SETTINGS = gql`
+  query GetInstitutionSettings {
+    getInstitutionSettings {
+      _id code email logoUrl primaryColor
+      orgName institutionName address website
+    }
+  }
+`;
+
+export const UPDATE_INSTITUTION_SETTINGS = gql`
+  mutation UpdateInstitutionSettings($input: InstitutionSettingsInput!) {
+    updateInstitutionSettings(input: $input) {
+      _id code email logoUrl primaryColor
+      orgName institutionName address website
+    }
   }
 `;

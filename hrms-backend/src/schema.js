@@ -19,6 +19,8 @@ import userTypeDefs from './modules/user-management/user.typeDefs.js';
 import streamTypeDefs from './modules/settings/stream/stream.typeDefs.js';
 import dashboardTypeDefs from './modules/dashboard/dashboard.typeDefs.js';
 import eventRegisterTypeDefs from './modules/event-register/event-register.typeDefs.js';
+import institutionTypeDefs from './modules/settings/institution/institution.typeDefs.js';
+import reportTypeDefs from './modules/reports/reports.typeDefs.js';
 
 // --- Resolvers ---
 import departmentResolvers from './modules/settings/department/department.resolvers.js';
@@ -38,6 +40,8 @@ import userResolvers from './modules/user-management/user.resolvers.js';
 import streamResolvers from './modules/settings/stream/stream.resolvers.js';
 import dashboardResolvers from './modules/dashboard/dashboard.resolvers.js';
 import eventRegisterResolvers from './modules/event-register/event-register.resolvers.js';
+import institutionResolvers from './modules/settings/institution/institution.resolvers.js';
+import reportResolvers from './modules/reports/reports.resolvers.js';
 
 import { GraphQLScalarType, Kind } from 'graphql';
 
@@ -111,6 +115,8 @@ export const typeDefs = mergeTypeDefs([
   streamTypeDefs,
   dashboardTypeDefs,
   eventRegisterTypeDefs,
+  institutionTypeDefs,
+  reportTypeDefs,
 ]);
 
 export const resolvers = mergeResolvers([
@@ -132,4 +138,6 @@ export const resolvers = mergeResolvers([
   streamResolvers,
   dashboardResolvers,
   eventRegisterResolvers,
+  institutionResolvers,
+  reportResolvers,
 ]);

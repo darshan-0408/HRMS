@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useQuery, useMutation } from '../../../api/apollo';
 import { GET_TENANTS, REGISTER_TENANT, TOGGLE_TENANT_STATUS } from '../../../api/provisioningQueries';
+import { CHANGE_PASSWORD_MUTATION } from '../../../api/authQueries';
 import { Building2, Search, Plus, Power, Activity, Lock, AlertCircle, MoreVertical } from 'lucide-react';
 import Modal from '../../../components/Modal';
 
@@ -11,14 +12,16 @@ export default function TenantsDashboard() {
   const [menuOpen, setMenuOpen] = useState(null);
   const [isProvisionOpen, setIsProvisionOpen] = useState(false);
   const [provisionForm, setProvisionForm] = useState({
-    name: '', code: '', ownerEmail: '', ownerPassword: '', adminEmail: '', adminPassword: '', logoUrl: ''
+    institutionName: '', code: '', ownerEmail: '', ownerPassword: '', logoUrl: ''
   });
   const [provisionError, setProvisionError] = useState('');
+
+
 
   const [registerTenant, { loading: registering }] = useMutation(REGISTER_TENANT, {
     onCompleted: () => {
       setIsProvisionOpen(false);
-      setProvisionForm({ name: '', code: '', ownerEmail: '', ownerPassword: '', adminEmail: '', adminPassword: '', logoUrl: '' });
+      setProvisionForm({ institutionName: '', code: '', ownerEmail: '', ownerPassword: '', logoUrl: '' });
       setProvisionError('');
       refetch();
     },
@@ -40,9 +43,11 @@ export default function TenantsDashboard() {
           <h2 className="page-title">Tenants & Institutions</h2>
           <p className="text-muted">Manage all subscribed workspaces and institutional boundaries.</p>
         </div>
-        <button className="btn btn-primary" onClick={() => setIsProvisionOpen(true)}>
-          <Plus size={16} /> Provision New Tenant
-        </button>
+        <div style={{ display: 'flex', gap: '12px' }}>
+          <button className="btn btn-primary" onClick={() => setIsProvisionOpen(true)}>
+            <Plus size={16} /> Provision New Tenant
+          </button>
+        </div>
       </div>
 
       <div className="card">
@@ -76,7 +81,7 @@ export default function TenantsDashboard() {
                         <div style={{ width: '32px', height: '32px', borderRadius: '4px', background: t.primaryColor || 'var(--color-bg)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: t.primaryColor ? '#fff' : 'inherit' }}>
                           <Building2 size={16} />
                         </div>
-                        <span style={{ fontWeight: 500 }}>{t.name}</span>
+                        <span style={{ fontWeight: 500 }}>{t.institutionName}</span>
                       </div>
                     </td>
                     <td><span className="badge" style={{ background: 'var(--color-bg)', color: 'var(--text-secondary)' }}>{t.code}</span></td>
@@ -152,7 +157,7 @@ export default function TenantsDashboard() {
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
             <div className="form-group">
               <label className="form-label">Institution Name</label>
-              <input type="text" className="form-input" required value={provisionForm.name} onChange={e => setProvisionForm({ ...provisionForm, name: e.target.value })} placeholder="e.g. Acme University" />
+              <input type="text" className="form-input" required value={provisionForm.institutionName} onChange={e => setProvisionForm({ ...provisionForm, institutionName: e.target.value })} placeholder="e.g. Acme University" />
             </div>
             <div className="form-group">
               <label className="form-label">Unique Code (Prefix)</label>
@@ -176,21 +181,6 @@ export default function TenantsDashboard() {
             </div>
           </div>
 
-          <div style={{ padding: '16px', background: 'var(--color-bg)', borderRadius: 'var(--radius-md)' }}>
-            <h4 style={{ margin: '0 0 12px 0', fontSize: '14px', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '6px' }}>
-              <Activity size={14} /> Root Admin Credentials
-            </h4>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
-              <div className="form-group">
-                <label className="form-label">Admin Email</label>
-                <input type="email" className="form-input" required value={provisionForm.adminEmail} onChange={e => setProvisionForm({ ...provisionForm, adminEmail: e.target.value })} />
-              </div>
-              <div className="form-group">
-                <label className="form-label">Admin Password</label>
-                <input type="password" className="form-input" required value={provisionForm.adminPassword} onChange={e => setProvisionForm({ ...provisionForm, adminPassword: e.target.value })} />
-              </div>
-            </div>
-          </div>
 
           {provisionError && (
             <div className="inline-error">

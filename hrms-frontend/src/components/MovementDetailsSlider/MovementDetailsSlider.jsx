@@ -25,10 +25,19 @@ export default function MovementDetailsSlider({
   if (!isOpen || !movement) return null;
 
   const isCancelled = movement.status === 'cancelled';
-  const isAlreadyFinal = movement.status === 'approved' || movement.status === 'rejected';
+  const isRejected = movement.status === 'rejected';
+  const isAlreadyFinal = movement.status === 'approved' || isRejected;
+  // Disable 3-dots for cancelled or rejected
+  const actionsDisabled = isCancelled || isRejected;
 
-  // Can act if not already cancelled and not already final
-  const canActNow = showApprovalActions && !isCancelled && !isAlreadyFinal;
+  // HOD can act if hodApproval is still pending (not closed by admin decision)
+  const hodCanAct = currentUserRole === 'hod' && movement.hodApproval === 'pending' && !isCancelled;
+  // Admin can only act if adminApproval is still pending
+  const adminCanAct = ['admin', 'owner'].includes(currentUserRole) && movement.adminApproval === 'pending' && !isCancelled;
+  const canActNow = showApprovalActions && (hodCanAct || adminCanAct);
+
+  // Employee (member) should not see remarks
+  const isMemberView = currentUserRole === 'member';
 
   return (
     <div className={`${styles.overlay} ${isOpen ? styles.overlayOpen : ''}`} onClick={onClose}>
@@ -46,10 +55,10 @@ export default function MovementDetailsSlider({
               <div style={{ position: 'relative' }}>
                 <button
                   className="btn-icon"
-                  onClick={() => isCancelled ? null : setShowMenu(!showMenu)}
-                  disabled={isCancelled}
-                  style={isCancelled ? { opacity: 0.35, cursor: 'not-allowed' } : {}}
-                  title={isCancelled ? 'Actions unavailable for cancelled movement' : ''}
+                  onClick={() => actionsDisabled ? null : setShowMenu(!showMenu)}
+                  disabled={actionsDisabled}
+                  style={actionsDisabled ? { opacity: 0.35, cursor: 'not-allowed' } : {}}
+                  title={isCancelled ? 'Actions unavailable for cancelled movement' : isRejected ? 'Actions unavailable for rejected movement' : ''}
                 >
                   <MoreVertical size={20} />
                 </button>
@@ -94,14 +103,32 @@ export default function MovementDetailsSlider({
                 </span>
               </div>
               <div className={styles.detailItem}>
+                <span>Admin Approval</span>
+                <span className={`badge ${getStatusBadgeClass(movement.adminApproval || 'pending')}`}>
+                  {formatStatus(movement.adminApproval || 'pending')}
+                </span>
+              </div>
+              <div className={styles.detailItem}>
                 <span>Status</span>
                 <span className={`badge ${getStatusBadgeClass(movement.status)}`}>{formatStatus(movement.status)}</span>
               </div>
             </div>
             <div className={styles.reasonBox}>
-              <span>Reason</span>
+              <span>Reason for Movement</span>
               <p>{movement.reason}</p>
             </div>
+            {!isMemberView && movement.hodRemarks && (
+              <div className={styles.reasonBox} style={{ marginTop: '12px', background: '#fffbeb', borderLeft: '3px solid #f59e0b' }}>
+                <span style={{ color: '#d97706' }}>HOD Remarks</span>
+                <p>{movement.hodRemarks}</p>
+              </div>
+            )}
+            {!isMemberView && movement.adminRemarks && (
+              <div className={styles.reasonBox} style={{ marginTop: '12px', background: '#eff6ff', borderLeft: '3px solid #3b82f6' }}>
+                <span style={{ color: '#2563eb' }}>Admin Remarks</span>
+                <p>{movement.adminRemarks}</p>
+              </div>
+            )}
           </div>
 
           {/* Approval Actions for HOD / Admin */}
@@ -132,7 +159,7 @@ export default function MovementDetailsSlider({
               </div>
               {currentUserRole === 'hod' && (
                 <p style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: '8px', textAlign: 'center' }}>
-                  HOD approval is final for movements.
+                  Your approval will be reviewed by admin for final decision.
                 </p>
               )}
             </div>

@@ -7,7 +7,7 @@ import LeaveType from '../settings/leave-type/LeaveType.model.js';
 
 const dashboardResolvers = {
   Query: {
-    getDashboardStats: async (_, __, { tenant_id }) => {
+    getDashboardStats: async (_, { departmentId }, { tenant_id }) => {
       if (!tenant_id) throw new Error('Unauthorized');
 
       const today = new Date();
@@ -19,40 +19,44 @@ const dashboardResolvers = {
       const currentMonth = today.getMonth(); // 0-indexed
       const currentYear = today.getFullYear();
 
+      // Common employee filter
+      const empQuery = { tenant_id, status: 'active', isDeleted: { $ne: true } };
+      if (departmentId) empQuery.departmentId = departmentId;
+
       // --- 1. Total active employees ---
-      const totalEmployees = await Employee.countDocuments({
-        tenant_id,
-        status: 'active',
-        isDeleted: { $ne: true }
-      });
+      const totalEmployees = await Employee.countDocuments(empQuery);
+
+      // Get IDs of relevant employees for filtering other collections
+      let deptEmployeeIds = null;
+      if (departmentId) {
+        const emps = await Employee.find({ tenant_id, departmentId, isDeleted: { $ne: true } }, '_id');
+        deptEmployeeIds = emps.map(e => e._id);
+      }
 
       // --- 2. Pending leaves ---
-      const pendingLeaves = await LeaveApplication.countDocuments({
-        tenant_id,
-        status: 'pending',
-        isDeleted: { $ne: true }
-      });
+      const pendingLeaveQuery = { tenant_id, status: 'pending', isDeleted: { $ne: true } };
+      if (deptEmployeeIds) pendingLeaveQuery.employeeId = { $in: deptEmployeeIds };
+      const pendingLeaves = await LeaveApplication.countDocuments(pendingLeaveQuery);
 
       // --- 3. Pending approvals (leaves + movements) ---
-      const pendingLeaveApprovals = await LeaveApplication.countDocuments({
-        tenant_id,
-        status: 'pending',
-        isDeleted: { $ne: true }
-      });
-      const pendingMovementApprovals = await Movement.countDocuments({
-        tenant_id,
-        status: 'pending'
-      });
+      const pendingMovementQuery = { tenant_id, status: 'pending' };
+      if (deptEmployeeIds) pendingMovementQuery.employeeId = { $in: deptEmployeeIds };
+
+      const pendingLeaveApprovals = pendingLeaves;
+      const pendingMovementApprovals = await Movement.countDocuments(pendingMovementQuery);
       const pendingApprovals = pendingLeaveApprovals + pendingMovementApprovals;
 
       // --- 4. On Leave Today ---
-      const leavesToday = await LeaveApplication.find({
+      const leavesTodayQuery = {
         tenant_id,
         status: 'approved',
         fromDate: { $lte: todayEnd },
         toDate: { $gte: today },
         isDeleted: { $ne: true }
-      }).lean();
+      };
+      if (deptEmployeeIds) leavesTodayQuery.employeeId = { $in: deptEmployeeIds };
+
+      const leavesToday = await LeaveApplication.find(leavesTodayQuery).lean();
 
       const onLeaveToday = [];
       for (const leave of leavesToday) {
@@ -71,12 +75,15 @@ const dashboardResolvers = {
       const thirtyDaysAgo = new Date();
       thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
 
-      const recentHires = await Employee.find({
+      const recentHireQuery = {
         tenant_id,
         status: 'active',
         isDeleted: { $ne: true },
         doj: { $gte: thirtyDaysAgo }
-      }).populate('designationId').lean();
+      };
+      if (departmentId) recentHireQuery.departmentId = departmentId;
+
+      const recentHires = await Employee.find(recentHireQuery).populate('designationId').lean();
 
       const newHires = recentHires.map(emp => ({
         empId: emp.empId,
@@ -86,20 +93,21 @@ const dashboardResolvers = {
       }));
 
       // --- 6. Upcoming Birthdays (next 30 days) ---
-      const allActiveEmps = await Employee.find({
+      const bdayQuery = {
         tenant_id,
         status: 'active',
         isDeleted: { $ne: true },
         dob: { $ne: null }
-      }).populate('departmentId').lean();
+      };
+      if (departmentId) bdayQuery.departmentId = departmentId;
+
+      const allActiveEmps = await Employee.find(bdayQuery).populate('departmentId').lean();
 
       const upcomingBirthdays = [];
       for (const emp of allActiveEmps) {
         if (!emp.dob) continue;
         const dob = new Date(emp.dob);
-        // Build this year's birthday
         let bday = new Date(currentYear, dob.getMonth(), dob.getDate());
-        // If already passed this year, check next year
         if (bday < today) {
           bday = new Date(currentYear + 1, dob.getMonth(), dob.getDate());
         }
@@ -113,36 +121,33 @@ const dashboardResolvers = {
           });
         }
       }
-      // Sort by nearest birthday
       upcomingBirthdays.sort((a, b) => {
         const aNext = getNextOccurrence(a.dob, today, currentYear);
         const bNext = getNextOccurrence(b.dob, today, currentYear);
         return aNext - bNext;
       });
 
-      // --- 7. Work Anniversaries (exact day+month match today) ---
-      const workAnniversaries = [];
-      const allEmpsForAnniv = await Employee.find({
+      // --- 7. Work Anniversaries ---
+      const annivQuery = {
         tenant_id,
         status: 'active',
         isDeleted: { $ne: true },
         doj: { $ne: null }
-      }).populate('departmentId').lean();
+      };
+      if (departmentId) annivQuery.departmentId = departmentId;
 
+      const allEmpsForAnniv = await Employee.find(annivQuery).populate('departmentId').lean();
+
+      const workAnniversaries = [];
       for (const emp of allEmpsForAnniv) {
         const doj = new Date(emp.doj);
-        const dojDay = doj.getDate();
-        const dojMonth = doj.getMonth();
-        const dojYear = doj.getFullYear();
-
-        // Match exact day + month, but not the same year (i.e. at least 1 year)
-        if (dojDay === currentDay && dojMonth === currentMonth && dojYear < currentYear) {
+        if (doj.getDate() === currentDay && doj.getMonth() === currentMonth && doj.getFullYear() < currentYear) {
           workAnniversaries.push({
             empId: emp.empId,
             name: `${emp.firstName} ${emp.lastName}`,
             department: emp.departmentId?.deptName || '—',
             doj: emp.doj,
-            years: currentYear - dojYear
+            years: currentYear - doj.getFullYear()
           });
         }
       }

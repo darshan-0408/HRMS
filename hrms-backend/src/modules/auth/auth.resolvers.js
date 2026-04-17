@@ -1,13 +1,47 @@
 import jwt from 'jsonwebtoken';
 import User from '../../models/User.model.js';
 import Tenant from '../../models/Tenant.model.js';
+import Employee from '../employee/Employee.model.js';
+import Department from '../settings/department/Department.model.js';
+
+async function populateUserDetails(userObj) {
+  const result = {
+    ...userObj,
+    tenant_id: userObj.tenant_id?._id || userObj.tenant_id || null,
+    tenant: userObj.tenant_id || null,
+    employeeId: userObj.employee_id || null,
+    departmentId: userObj.departmentId || null,
+    title: '',
+    firstName: '',
+    lastName: '',
+    departmentName: '',
+  };
+
+  if (userObj.employee_id) {
+    const emp = await Employee.findById(userObj.employee_id);
+    if (emp) {
+      result.title = emp.title || '';
+      result.firstName = emp.firstName || '';
+      result.lastName = emp.lastName || '';
+    }
+  }
+
+  if (userObj.departmentId) {
+    const dept = await Department.findById(userObj.departmentId);
+    if (dept) {
+      result.departmentName = dept.deptName || '';
+    }
+  }
+
+  return result;
+}
 
 const authResolvers = {
   Mutation: {
-    login: async (_, { username, password }) => {
-      // Find user by username OR email
+    login: async (_, { email, password }) => {
+      // Find user by email
       const user = await User.findOne({
-        $or: [{ username }, { email: username.toLowerCase() }]
+        email: email.toLowerCase()
       }).populate('tenant_id');
       if (!user) {
         throw new Error('Invalid credentials');
@@ -33,19 +67,14 @@ const authResolvers = {
           employee_id: user.employee_id || null,
           departmentId: user.departmentId || null,
         },
-        process.env.JWT_SECRET || 'secret',
+        process.env.JWT_SECRET || 'super_secret_hrms_key_123',
         { expiresIn: '1d' }
       );
 
+      const populatedUser = await populateUserDetails(user.toObject());
       return {
         token,
-        user: {
-          ...user.toObject(),
-          tenant_id: user.tenant_id?._id || null,
-          tenant: user.tenant_id || null,
-          employeeId: user.employee_id || null,
-          departmentId: user.departmentId || null,
-        }
+        user: populatedUser
       };
     },
     verifyAdminPassword: async (_, { password }, { currentUser }) => {
@@ -66,19 +95,27 @@ const authResolvers = {
 
       return true;
     },
+    changePassword: async (_, { currentPassword, newPassword }, { currentUser }) => {
+      if (!currentUser) throw new Error('Not authenticated');
+
+      const user = await User.findById(currentUser.userId);
+      if (!user) throw new Error('User not found');
+
+      const isMatch = await user.comparePassword(currentPassword);
+      if (!isMatch) throw new Error('Current password is incorrect');
+
+      user.password = newPassword;
+      await user.save();
+
+      return true;
+    },
   },
   Query: {
     me: async (_, __, { currentUser }) => {
       if (!currentUser) return null;
       const user = await User.findById(currentUser.userId).populate('tenant_id');
       if (!user) return null;
-      return {
-        ...user.toObject(),
-        tenant_id: user.tenant_id?._id || null,
-        tenant: user.tenant_id || null,
-        employeeId: user.employee_id || null,
-        departmentId: user.departmentId || null,
-      };
+      return await populateUserDetails(user.toObject());
     },
   },
 };

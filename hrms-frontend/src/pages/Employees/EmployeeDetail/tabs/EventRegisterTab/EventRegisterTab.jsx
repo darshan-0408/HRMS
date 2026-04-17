@@ -5,8 +5,9 @@ import dayjs from 'dayjs';
 import { useQuery, useApolloClient } from '../../../../../api/apollo.js';
 import { GET_EMPLOYEE_EVENTS, GET_EMPLOYEE_EVENT_STATS } from '../../../../../api/eventRegisterQueries';
 import Modal from '../../../../../components/Modal/Modal';
-import { jsPDF } from 'jspdf';
-import autoTable from 'jspdf-autotable';
+import usePdfDownload from '../../../../Reports/hooks/usePdfDownload.js';
+import { GET_INSTITUTION_SETTINGS } from '../../../../../api/settingsQueries.js';
+import { useCurrentUser } from '../../../../../utils/useCurrentUser.js';
 
 // ── Helpers ──────────────────────────────────────────────
 const TYPE_CONFIG = {
@@ -38,12 +39,48 @@ function formatActionLabel(action) {
   return last.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
 }
 
-export default function EventRegisterTab({ employeeId }) {
+function cleanDesc(desc) {
+  if (!desc) return '-';
+  return desc
+    .replace(/ \(\d{2}:\d{2} to \d{2}:\d{2}\)/g, '')
+    .replace(/ \(\d{2}:\d{2} - \d{2}:\d{2}\)/g, '')
+    .replace(/\.? New time: \d{2}:\d{2}-\d{2}:\d{2}/g, '')
+    .replace(/ \(HOD\) \(HOD\)/g, ' (HOD)')
+    .replace(/ \(Owner\) \(Owner\)/g, ' (Owner)')
+    .replace(/ \(Admin\) \(Admin\)/g, ' (Admin)')
+    .replace(/ \(Owner\) \(Admin\)/g, ' (Owner)')
+    .replace(/ \(Admin\) \(Owner\)/g, ' (Admin)')
+    .replace(/ \(Super Admin\) \(Admin\)/g, ' (Super Admin)');
+}
+
+function formatTime12(timeStr) {
+  if (!timeStr) return '';
+  const [h, m] = timeStr.split(':');
+  const d = new Date(); d.setHours(h, m);
+  return d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+}
+
+function getMovementDetails(event) {
+  if (event.eventType !== 'movement' || !event.metadata) return '';
+  const md = event.metadata;
+  if (!md.movementDate) return '';
+  const pDate = dayjs(md.movementDate).format('DD MMM YYYY');
+  if (md.startTime && md.endTime) {
+     return `\n(Applied Date: ${pDate}, Time: ${formatTime12(md.startTime)} - ${formatTime12(md.endTime)})`;
+  }
+  return `\n(Applied Date: ${pDate})`;
+}
+
+export default function EventRegisterTab({ employeeId, employee }) {
   const [page, setPage] = useState(1);
   const [activeType, setActiveType] = useState(null); // null = all
   const [isExportModalOpen, setIsExportModalOpen] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
   const client = useApolloClient();
+  const { data: instData } = useQuery(GET_INSTITUTION_SETTINGS);
+  const inst = instData?.getInstitutionSettings || {};
+  const { generating: pdfGenerating, generatePdf } = usePdfDownload();
+  const user = useCurrentUser();
   const [filters, setFilters] = useState({
     search: '',
     fromDate: '',
@@ -126,15 +163,18 @@ export default function EventRegisterTab({ employeeId }) {
         return;
       }
 
-      const doc = new jsPDF();
+      const tableColumn = ["Date", "Type", "Event", "Description"];
+      const tableRows = [];
 
-      // Title
-      doc.setFontSize(18);
-      doc.text('Employee Event Register', 14, 22);
-
-      doc.setFontSize(11);
-      doc.setTextColor(100);
-      doc.text(`Generated on: ${dayjs().format('DD MMM YYYY, hh:mm A')}`, 14, 30);
+      exportEvents.forEach(event => {
+        const config = getTypeConfig(event.eventType);
+        tableRows.push([
+          dayjs(event.eventDate).format('DD MMM YYYY, hh:mm A'),
+          config.label,
+          cleanDesc(event.title),
+          cleanDesc(event.description) + getMovementDetails(event)
+        ]);
+      });
 
       const filterText = [];
       if (activeType) filterText.push(`Type: ${getTypeConfig(activeType).label}`);
@@ -142,40 +182,29 @@ export default function EventRegisterTab({ employeeId }) {
       if (filters.fromDate || filters.toDate) {
         filterText.push(`Date: ${filters.fromDate || 'Start'} to ${filters.toDate || 'End'}`);
       }
-      if (filterText.length > 0) {
-         doc.text(`Filters applied: ${filterText.join(' | ')}`, 14, 36);
-      }
 
-      const tableColumn = ["Date", "Type", "Event", "Description"];
-      const tableRows = [];
+      const empDetails = employee ? `Employee Details: ${employee.title ? employee.title + '. ' : ''}${employee.firstName} ${employee.lastName} | ${employee.designation?.name || '-'} | ${employee.department?.deptName || '-'}` : '';
+      const summaryText = filterText.length > 0 ? `${empDetails}\nFilters: ${filterText.join(' | ')}` : empDetails;
 
-      exportEvents.forEach(event => {
-        const config = getTypeConfig(event.eventType);
-        const eventData = [
-          dayjs(event.eventDate).format('DD MMM YYYY, HH:mm'),
-          config.label,
-          event.title,
-          event.description || '-'
-        ];
-        tableRows.push(eventData);
+      const hodName = user.isHOD ? `${user.title ? user.title + '. ' : ''}${user.firstName} ${user.lastName}`.trim() : '';
+      const hodDeptName = user.departmentName || '';
+
+      await generatePdf({
+        columns: tableColumn,
+        rows: tableRows,
+        renderPdfRow: (row) => row,
+        reportTitle: 'Employee Event Register',
+        filterSummary: summaryText,
+        orgName: inst.orgName || '',
+        institutionName: inst.institutionName || '',
+        address: inst.address || '',
+        logoUrl: inst.logoUrl || '',
+        departmentName: employee?.department?.deptName || '',
+        userRole: user.role,
+        hodName,
+        hodDeptName,
+        mode: action
       });
-
-      autoTable(doc, {
-        head: [tableColumn],
-        body: tableRows,
-        startY: filterText.length > 0 ? 42 : 36,
-        theme: 'striped',
-        styles: { fontSize: 9 },
-        headStyles: { fillColor: [79, 70, 229] }, // Primary color
-      });
-
-      if (action === 'view') {
-        const blob = doc.output('blob');
-        const url = URL.createObjectURL(blob);
-        window.open(url, '_blank');
-      } else if (action === 'download') {
-        doc.save(`Event_Register_${dayjs().format('YYYYMMDD')}.pdf`);
-      }
 
       setIsExportModalOpen(false);
     } catch (error) {
@@ -282,7 +311,7 @@ export default function EventRegisterTab({ employeeId }) {
                   <div key={event._id} className={`${styles.eventCard} ${config.card}`}>
                     <div className={styles.eventHeader}>
                       <span className={styles.eventTitle}>
-                        {config.icon} {event.title}
+                        {config.icon} {cleanDesc(event.title)}
                       </span>
                       <span className={styles.eventDate}>
                         {dayjs(event.eventDate).format('DD MMM YYYY, hh:mm A')}
@@ -305,7 +334,10 @@ export default function EventRegisterTab({ employeeId }) {
                     </div>
 
                     {event.description && (
-                      <div className={styles.eventDescription}>{event.description}</div>
+                      <div className={styles.eventDescription} style={{ whiteSpace: 'pre-wrap' }}>
+                        {cleanDesc(event.description)}
+                        <span style={{ color: 'var(--text-muted)' }}>{getMovementDetails(event)}</span>
+                      </div>
                     )}
 
                     {event.tags && event.tags.length > 0 && (

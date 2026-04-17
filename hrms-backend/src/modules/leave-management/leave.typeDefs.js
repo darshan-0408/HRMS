@@ -24,6 +24,10 @@ const leaveTypeDefs = gql`
     status: String!
     deptAdminApproval: String!
     adminApproval: String!
+    deptAdminDecision: String
+    adminDecision: String
+    deptAdminRemarks: String
+    adminRemarks: String
     created_at: Date
     updated_at: Date
 
@@ -78,7 +82,7 @@ const leaveTypeDefs = gql`
     applyLeave(input: ApplyLeaveInput!): LeaveApplication
     updateLeave(input: UpdateLeaveInput!): LeaveApplication
     cancelLeave(id: ID!): LeaveApplication
-    updateLeaveStatus(id: ID!, status: String!, role: String!): LeaveApplication
+    updateLeaveStatus(id: ID!, status: String!, role: String!, remarks: String): LeaveApplication
 
     # Tool for internal/admin use
     setLeaveBalance(employeeId: String!, leaveTypeId: String!, allotted: Float!): LeaveBalance

@@ -27,13 +27,19 @@ export default function LeaveDetailsSlider({
   const emp = leave.employee;
   const isPending = leave.status === 'pending';
   const isCancelled = leave.status === 'cancelled';
-  const isAlreadyFinal = leave.status === 'approved' || leave.status === 'rejected';
+  const isRejected = leave.status === 'rejected';
+  const isAlreadyFinal = leave.status === 'approved' || isRejected;
+  // Disable 3-dots for cancelled or rejected
+  const actionsDisabled = isCancelled || isRejected;
 
-  // HOD can only approve if deptAdminApproval is still pending
+  // HOD can only act if deptAdminApproval is still pending (not closed/approved/rejected already)
   const hodCanAct = currentUserRole === 'hod' && leave.deptAdminApproval === 'pending' && !isCancelled;
-  // Admin/owner can act if adminApproval is still pending (or can override)
-  const adminCanAct = ['admin', 'owner'].includes(currentUserRole) && leave.adminApproval !== 'approved' && !isCancelled;
+  // Admin can only act if adminApproval is still pending
+  const adminCanAct = ['admin', 'owner'].includes(currentUserRole) && leave.adminApproval === 'pending' && !isCancelled;
   const canActNow = showApprovalActions && (hodCanAct || adminCanAct);
+
+  // Employee (member) should not see remarks
+  const isMemberView = currentUserRole === 'member';
 
   return (
     <div className={`${styles.overlay} ${isOpen ? styles.overlayOpen : ''}`} onClick={onClose}>
@@ -52,10 +58,10 @@ export default function LeaveDetailsSlider({
               <div style={{ position: 'relative' }}>
                 <button
                   className="btn-icon"
-                  onClick={() => isCancelled ? null : setShowMenu(!showMenu)}
-                  disabled={isCancelled}
-                  style={isCancelled ? { opacity: 0.35, cursor: 'not-allowed' } : {}}
-                  title={isCancelled ? 'Actions unavailable for cancelled leave' : ''}
+                  onClick={() => actionsDisabled ? null : setShowMenu(!showMenu)}
+                  disabled={actionsDisabled}
+                  style={actionsDisabled ? { opacity: 0.35, cursor: 'not-allowed' } : {}}
+                  title={isCancelled ? 'Actions unavailable for cancelled leave' : isRejected ? 'Actions unavailable for rejected leave' : ''}
                 >
                   <MoreVertical size={20} />
                 </button>
@@ -108,9 +114,21 @@ export default function LeaveDetailsSlider({
               </div>
             </div>
             <div className={styles.reasonBox}>
-              <span>Reason</span>
+              <span>Reason for Leave</span>
               <p>{leave.reason}</p>
             </div>
+            {!isMemberView && leave.deptAdminRemarks && (
+              <div className={styles.reasonBox} style={{ marginTop: '12px', background: '#fffbeb', borderLeft: '3px solid #f59e0b' }}>
+                <span style={{ color: '#d97706' }}>Dept Admin Remarks</span>
+                <p>{leave.deptAdminRemarks}</p>
+              </div>
+            )}
+            {!isMemberView && leave.adminRemarks && (
+              <div className={styles.reasonBox} style={{ marginTop: '12px', background: '#eff6ff', borderLeft: '3px solid #3b82f6' }}>
+                <span style={{ color: '#2563eb' }}>Admin Remarks</span>
+                <p>{leave.adminRemarks}</p>
+              </div>
+            )}
             {leave.document && (
               <div className={styles.documentLink}>
                 <span>Document</span>

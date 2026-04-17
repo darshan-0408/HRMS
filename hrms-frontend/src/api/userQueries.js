@@ -5,15 +5,19 @@ export const GET_USERS = gql`
     getUsers(role: $role, isActive: $isActive, search: $search) {
       users {
         _id
-        username
         email
         role
         isActive
         requiresPasswordChange
+        departmentId
         employee {
           _id
           empId
           name
+          mobile
+          department {
+            _id
+          }
         }
       }
       total

@@ -24,7 +24,7 @@ export function useCurrentUser() {
 
   return {
     userId: userData._id,
-    username: userData.username || 'Admin',
+    displayName: userData.email?.split('@')[0] || 'User',
     email: userData.email,
     role,
     employeeId: userData.employeeId || null,

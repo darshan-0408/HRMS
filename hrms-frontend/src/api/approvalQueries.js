@@ -23,6 +23,10 @@ export const GET_APPROVALS = gql`
           status
           deptAdminApproval
           adminApproval
+          deptAdminDecision
+          adminDecision
+          deptAdminRemarks
+          adminRemarks
           document
           created_at
           employee {
@@ -54,6 +58,11 @@ export const GET_APPROVALS = gql`
           reason
           status
           hodApproval
+          adminApproval
+          hodDecision
+          adminDecision
+          hodRemarks
+          adminRemarks
           reqDate
         }
       }

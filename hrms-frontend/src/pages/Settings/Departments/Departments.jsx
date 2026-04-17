@@ -9,21 +9,23 @@ import {
 } from '../../../api/settingsQueries';
 import { GET_USERS } from '../../../api/userQueries';
 import Modal from '../../../components/Modal';
+import TableSkeleton from '../../../components/TableSkeleton/TableSkeleton';
 
 export default function Departments() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingData, setEditingData] = useState(null);
   const [adminContact, setAdminContact] = useState('');
-  const [isHODModalOpen, setIsHODModalOpen] = useState(false);
-  const [hodTargetDept, setHodTargetDept] = useState(null);
   const [selectedHODUserId, setSelectedHODUserId] = useState('');
 
   const { data, loading, error } = useQuery(GET_DEPARTMENTS);
   const departments = data?.listDepartments || [];
 
-  // Load users for HOD selector (member and admin roles only — not super-admin/owner)
+  // Load users for HOD selector (from the same college department)
   const { data: usersData } = useQuery(GET_USERS);
-  const allUsers = (usersData?.getUsers?.users || []).filter(u => ['admin', 'member', 'hod'].includes(u.role));
+  const allUsers = (usersData?.getUsers?.users || []).filter(u =>
+    ['admin', 'member', 'hod'].includes(u.role) &&
+    (editingData ? u.employee?.department?._id === editingData._id : true)
+  );
 
   const [createDepartment] = useMutation(CREATE_DEPARTMENT, {
     refetchQueries: [{ query: GET_DEPARTMENTS }],
@@ -38,19 +40,26 @@ export default function Departments() {
   const handleEdit = (dept) => {
     setEditingData(dept);
     setAdminContact(dept.adminContact || '');
+    setSelectedHODUserId(dept.hodUserId || '');
     setIsModalOpen(true);
   };
 
   const openNew = () => {
     setEditingData(null);
     setAdminContact('');
+    setSelectedHODUserId('');
     setIsModalOpen(true);
   };
 
-  const openHODModal = (dept) => {
-    setHodTargetDept(dept);
-    setSelectedHODUserId(dept.hodUserId || '');
-    setIsHODModalOpen(true);
+  const handleHODChange = (e) => {
+    const val = e.target.value;
+    setSelectedHODUserId(val);
+    if (val) {
+      const u = allUsers.find(user => user._id === val);
+      if (u?.employee?.mobile) {
+        setAdminContact(u.employee.mobile);
+      }
+    }
   };
 
   const handleSave = async (e) => {
@@ -61,31 +70,20 @@ export default function Departments() {
       deptName: formData.get('deptName'),
       shortName: formData.get('shortName'),
       deptCode: formData.get('deptCode'),
-      admin: formData.get('admin') || '',
       adminContact: formData.get('adminContact'),
     };
     try {
       if (editingData) {
         await updateDepartment({ variables: { id: editingData._id, input } });
+        if ((editingData.hodUserId || '') !== selectedHODUserId) {
+          await setDepartmentHOD({
+            variables: { departmentId: editingData._id, userId: selectedHODUserId || null }
+          });
+        }
       } else {
         await createDepartment({ variables: { input } });
       }
       setIsModalOpen(false);
-    } catch (err) {
-      alert(err.message);
-    }
-  };
-
-  const handleSaveHOD = async () => {
-    try {
-      await setDepartmentHOD({
-        variables: {
-          departmentId: hodTargetDept._id,
-          userId: selectedHODUserId || null,
-        }
-      });
-      setIsHODModalOpen(false);
-      setHodTargetDept(null);
     } catch (err) {
       alert(err.message);
     }
@@ -98,7 +96,6 @@ export default function Departments() {
         <button className="btn btn-primary" onClick={openNew}><Plus size={16} /> Add Department</button>
       </div>
 
-      {loading && <p className="text-muted text-center py-4">Loading...</p>}
       {error && <p className="text-danger text-center py-4">Error: {error.message}</p>}
 
       <div className="table-wrapper" style={{ border: 'none', borderRadius: 0, boxShadow: 'none' }}>
@@ -107,25 +104,25 @@ export default function Departments() {
             <tr>
               <th>Department Name</th>
               <th>Code</th>
-              <th>Admin</th>
-              <th>HOD (User)</th>
+              <th>Admin (HOD)</th>
               <th style={{ textAlign: 'right' }}>Actions</th>
             </tr>
           </thead>
           <tbody>
-            {departments.length > 0 ? departments.map((d) => (
+            {loading ? (
+              <TableSkeleton cols={4} rows={5} />
+            ) : departments.length > 0 ? departments.map((d) => (
               <tr key={d._id}>
                 <td className="font-bold text-primary">{d.deptName}</td>
                 <td>{d.deptCode || '—'}</td>
-                <td>{d.admin || '—'}</td>
                 <td>
                   {d.hodUser ? (
                     <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                       <div className="avatar" style={{ width: '28px', height: '28px', fontSize: '11px' }}>
-                        {d.hodUser.username?.[0]?.toUpperCase()}
+                        {d.hodUser.email?.[0]?.toUpperCase()}
                       </div>
                       <div>
-                        <span className="font-medium" style={{ fontSize: '13px' }}>{d.hodUser.username}</span>
+                        <span className="font-medium" style={{ fontSize: '13px' }}>{d.hodUser.email}</span>
                         <span className="badge badge-active" style={{ marginLeft: '6px', fontSize: '10px' }}>HOD</span>
                       </div>
                     </div>
@@ -136,9 +133,6 @@ export default function Departments() {
                 <td style={{ textAlign: 'right' }}>
                   <div style={{ display: 'inline-flex', gap: '8px' }}>
                     <button className="btn-icon" onClick={() => handleEdit(d)} title="Edit Department"><Edit size={16} /></button>
-                    <button className="btn-icon" onClick={() => openHODModal(d)} title="Assign HOD" style={{ color: 'var(--color-primary)' }}>
-                      <UserCheck size={16} />
-                    </button>
                   </div>
                 </td>
               </tr>
@@ -175,72 +169,29 @@ export default function Departments() {
             <label className="form-label">Department Code</label>
             <input type="text" name="deptCode" className="form-input" defaultValue={editingData?.deptCode || ''} />
           </div>
-          <div className="form-group">
-            <label className="form-label">Admin (Name)</label>
-            <input type="text" name="admin" className="form-input" defaultValue={editingData?.admin || ''} placeholder="e.g. Dr. Smith" />
-          </div>
+          {editingData && (
+            <div className="form-group">
+              <label className="form-label">Assign HOD</label>
+              <select
+                className="form-input"
+                value={selectedHODUserId}
+                onChange={handleHODChange}
+              >
+                <option value="">— Remove / Not Assigned —</option>
+                {allUsers.map(u => (
+                  <option key={u._id} value={u._id}>
+                    {u.employee?.name || u.email} ({u.role})
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
           <div className="form-group">
             <label className="form-label">Admin Contact</label>
             <input type="text" name="adminContact" className="form-input"
               value={adminContact} onChange={(e) => setAdminContact(e.target.value)} />
           </div>
         </form>
-      </Modal>
-
-      {/* HOD Assignment Modal */}
-      <Modal isOpen={isHODModalOpen} onClose={() => setIsHODModalOpen(false)}
-        title={`Assign HOD — ${hodTargetDept?.deptName || ''}`} size="sm"
-        footer={<>
-          <button type="button" className="btn btn-secondary" onClick={() => setIsHODModalOpen(false)}>Cancel</button>
-          <button type="button" className="btn btn-primary" onClick={handleSaveHOD} disabled={settingHOD}>
-            {settingHOD ? 'Saving...' : 'Save HOD'}
-          </button>
-        </>}
-      >
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-          {hodTargetDept?.hodUser && (
-            <div style={{
-              padding: '10px 14px',
-              background: 'var(--color-surface-2)',
-              borderRadius: 'var(--radius-md)',
-              display: 'flex', justifyContent: 'space-between', alignItems: 'center'
-            }}>
-              <div>
-                <p style={{ margin: 0, fontSize: '13px', fontWeight: 600 }}>Current HOD</p>
-                <p style={{ margin: 0, fontSize: '12px', color: 'var(--text-muted)' }}>
-                  {hodTargetDept.hodUser.username} ({hodTargetDept.hodUser.email})
-                </p>
-              </div>
-              <button
-                className="btn-icon"
-                title="Remove HOD"
-                onClick={() => setSelectedHODUserId('')}
-                style={{ color: '#dc2626' }}
-              >
-                <X size={16} />
-              </button>
-            </div>
-          )}
-          <div className="form-group">
-            <label className="form-label">Select New HOD</label>
-            <select
-              className="form-input"
-              value={selectedHODUserId}
-              onChange={(e) => setSelectedHODUserId(e.target.value)}
-            >
-              <option value="">— Remove HOD —</option>
-              {allUsers.map(u => (
-                <option key={u._id} value={u._id}>
-                  {u.username} ({u.email}) [{u.role}]
-                </option>
-              ))}
-            </select>
-          </div>
-          <p style={{ fontSize: '12px', color: 'var(--text-muted)', margin: 0 }}>
-            Assigning an HOD will set their role to <strong>hod</strong> and link them to this department.
-            Removing will revert their role to <strong>member</strong>.
-          </p>
-        </div>
       </Modal>
     </div>
   );
