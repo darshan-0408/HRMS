@@ -1,5 +1,5 @@
-import Tenant from '../../models/Tenant.model.js';
-import User from '../../models/User.model.js';
+import Tenant from '../settings/institution/Tenant.model.js';
+import User from '../user-management/User.model.js';
 import MovementSetting from '../settings/movement-setting/MovementSetting.model.js';
 import { contextStore } from '../../config/contextStore.js';
 

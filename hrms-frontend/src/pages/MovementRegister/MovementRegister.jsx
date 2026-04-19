@@ -7,30 +7,14 @@ import { useQuery, useMutation } from '../../api/apollo.js';
 import { GET_MOVEMENTS, UPDATE_MOVEMENT, CANCEL_MOVEMENT, UPDATE_MOVEMENT_STATUS } from '../../api/movementQueries.js';
 import { GET_DEPARTMENTS } from '../../api/settingsQueries.js';
 import { getStatusBadgeClass, formatStatus } from '../../utils';
-import Pagination from '../../components/Pagination';
+import Pagination from '../../components/Pagination/Pagination';
 import TableSkeleton from '../../components/TableSkeleton/TableSkeleton';
 import MonthPicker from '../../components/MonthPicker/MonthPicker';
 import MovementDetailsSlider from '../../components/MovementDetailsSlider/MovementDetailsSlider';
-import Modal from '../../components/Modal';
+import Modal from '../../components/Modal/Modal';
 import { useCurrentUser } from '../../utils/useCurrentUser';
 import DeptBadge from '../../components/DeptBadge/DeptBadge';
-import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
-import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs';
-import { TimePicker } from '@mui/x-date-pickers/TimePicker';
-import { renderTimeViewClock } from '@mui/x-date-pickers/timeViewRenderers';
-import { ThemeProvider, createTheme } from '@mui/material/styles';
-
-const muiTheme = createTheme({
-  palette: { primary: { main: '#3b82f6' } },
-  typography: { fontFamily: 'inherit' },
-  components: {
-    MuiOutlinedInput: {
-      styleOverrides: {
-        root: { borderRadius: '12px', backgroundColor: '#f8fafc', '& .MuiOutlinedInput-notchedOutline': { borderColor: '#e2e8f0' } }
-      }
-    }
-  }
-});
+import NeumorphicTimePicker from '../../components/NeumorphicPickers/NeumorphicTimePicker';
 
 dayjs.extend(utc);
 
@@ -58,8 +42,6 @@ export default function MovementRegister() {
   const [selectedMovement, setSelectedMovement] = useState(null);
   const [isUpdateOpen, setIsUpdateOpen] = useState(false);
   const [updateForm, setUpdateForm] = useState({ startTime: '', endTime: '', reason: '' });
-  const [startOpen, setStartOpen] = useState(false);
-  const [endOpen, setEndOpen] = useState(false);
   const [updateError, setUpdateError] = useState('');
   const [toasts, setToasts] = useState([]);
   const [isCancelOpen, setIsCancelOpen] = useState(false);
@@ -310,58 +292,42 @@ export default function MovementRegister() {
       />
 
       <Modal isOpen={isUpdateOpen} onClose={() => setIsUpdateOpen(false)} title="Update Movement Time" size="md" footer={null} overflowVisible={true}>
-        <ThemeProvider theme={muiTheme}>
-          <LocalizationProvider dateAdapter={AdapterDayjs}>
-            <form onSubmit={handleUpdateSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-                <div className="form-group">
-                  <label className="form-label" style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                    <Clock size={14} /> Start Time
-                  </label>
-                  <TimePicker
-                    viewRenderers={{ hours: renderTimeViewClock, minutes: renderTimeViewClock, seconds: renderTimeViewClock }}
-                    open={startOpen}
-                    onOpen={() => setStartOpen(true)}
-                    onClose={() => setStartOpen(false)}
-                    value={updateForm.startTime ? dayjs(`2000-01-01T${updateForm.startTime}`) : null}
-                    onChange={(val) => setUpdateForm({ ...updateForm, startTime: val ? val.format('HH:mm') : '' })}
-                    slotProps={{ textField: { size: 'small', fullWidth: true, required: true, onClick: () => setStartOpen(true), InputProps: { readOnly: true } } }}
-                    timeSteps={{ minutes: 5 }}
-                  />
-                </div>
-                <div className="form-group">
-                  <label className="form-label" style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                    <Clock size={14} /> End Time
-                  </label>
-                  <TimePicker
-                    viewRenderers={{ hours: renderTimeViewClock, minutes: renderTimeViewClock, seconds: renderTimeViewClock }}
-                    open={endOpen}
-                    onOpen={() => setEndOpen(true)}
-                    onClose={() => setEndOpen(false)}
-                    value={updateForm.endTime ? dayjs(`2000-01-01T${updateForm.endTime}`) : null}
-                    onChange={(val) => setUpdateForm({ ...updateForm, endTime: val ? val.format('HH:mm') : '' })}
-                    slotProps={{ textField: { size: 'small', fullWidth: true, required: true, onClick: () => setEndOpen(true), InputProps: { readOnly: true } } }}
-                    timeSteps={{ minutes: 5 }}
-                  />
-                </div>
-              </div>
-              <div className="form-group">
-                <label className="form-label">Reason</label>
-                <textarea className="form-textarea" rows="3" required value={updateForm.reason} onChange={e => setUpdateForm({ ...updateForm, reason: e.target.value })}></textarea>
-              </div>
-              {updateError && (
-                <div className="inline-error">
-                  <AlertCircle size={16} />
-                  <span>{updateError}</span>
-                </div>
-              )}
-              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '12px', marginTop: '8px' }}>
-                <button type="button" className="btn btn-secondary" onClick={() => setIsUpdateOpen(false)}>Cancel</button>
-                <button type="submit" className="btn btn-primary" disabled={updating || !updateForm.startTime || !updateForm.endTime}>{updating ? 'Saving...' : 'Save'}</button>
-              </div>
-            </form>
-          </LocalizationProvider>
-        </ThemeProvider>
+        <form onSubmit={handleUpdateSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+            <div className="form-group">
+              <label className="form-label" style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                <Clock size={14} /> Start Time
+              </label>
+              <NeumorphicTimePicker
+                value={updateForm.startTime}
+                onChange={(val) => setUpdateForm({ ...updateForm, startTime: val })}
+              />
+            </div>
+            <div className="form-group">
+              <label className="form-label" style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                <Clock size={14} /> End Time
+              </label>
+              <NeumorphicTimePicker
+                value={updateForm.endTime}
+                onChange={(val) => setUpdateForm({ ...updateForm, endTime: val })}
+              />
+            </div>
+          </div>
+          <div className="form-group">
+            <label className="form-label">Reason</label>
+            <textarea className="form-textarea" rows="3" required value={updateForm.reason} onChange={e => setUpdateForm({ ...updateForm, reason: e.target.value })}></textarea>
+          </div>
+          {updateError && (
+            <div className="inline-error">
+              <AlertCircle size={16} />
+              <span>{updateError}</span>
+            </div>
+          )}
+          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '12px', marginTop: '8px' }}>
+            <button type="button" className="btn btn-secondary" onClick={() => setIsUpdateOpen(false)}>Cancel</button>
+            <button type="submit" className="btn btn-primary" disabled={updating || !updateForm.startTime || !updateForm.endTime}>{updating ? 'Saving...' : 'Save'}</button>
+          </div>
+        </form>
       </Modal>
 
       <Modal isOpen={isCancelOpen} onClose={() => setIsCancelOpen(false)} title="Cancel Movement" size="sm" footer={null}>

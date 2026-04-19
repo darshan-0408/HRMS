@@ -4,7 +4,7 @@ import Designation from '../settings/designation/Designation.model.js';
 import EmployeeType from '../settings/employee-type/EmployeeType.model.js';
 import EmployeeCategory from '../settings/employee-category/EmployeeCategory.model.js';
 import { generateEmpId } from '../../utils/empIdGenerator.js';
-import User from '../../models/User.model.js';
+import User from '../user-management/User.model.js';
 import { emitEvent } from '../event-register/emitEvent.js';
 
 async function getActorName(currentUser) {

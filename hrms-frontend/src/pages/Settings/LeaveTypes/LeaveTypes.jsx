@@ -4,7 +4,7 @@ import { useQuery, useMutation } from '../../../api/apollo.js';
 import {
   GET_LEAVE_TYPES, CREATE_LEAVE_TYPE, UPDATE_LEAVE_TYPE,
 } from '../../../api/settingsQueries';
-import Modal from '../../../components/Modal';
+import Modal from '../../../components/Modal/Modal';
 import TableSkeleton from '../../../components/TableSkeleton/TableSkeleton';
 
 export default function LeaveTypes() {

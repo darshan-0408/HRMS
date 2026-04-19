@@ -64,14 +64,14 @@ export default function NeumorphicDatePicker({ value, onChange, placeholder = "S
       {isOpen && (
         <div className={styles.popover}>
           <div className={styles.header}>
-            <button className={styles.navButton} onClick={handlePrevMonth}>
-              <ChevronLeft size={18} />
+            <button type="button" className={styles.navButton} onClick={handlePrevMonth}>
+              <ChevronLeft size={20} strokeWidth={2.5} />
             </button>
             <div className={styles.monthYear}>
               {currentMonth.format('MMMM YYYY')}
             </div>
-            <button className={styles.navButton} onClick={handleNextMonth}>
-              <ChevronRight size={18} />
+            <button type="button" className={styles.navButton} onClick={handleNextMonth}>
+              <ChevronRight size={20} strokeWidth={2.5} />
             </button>
           </div>
 

@@ -6,27 +6,11 @@ import { useQuery, useMutation } from '../../../../../api/apollo.js';
 import { GET_EMPLOYEE_MOVEMENTS, CREATE_MOVEMENT } from '../../../../../api/movementQueries.js';
 import { GET_HOLIDAYS_BY_DATE_RANGE } from '../../../../../api/holidayQueries.js';
 import { getStatusBadgeClass, formatStatus } from '../../../../../utils';
-import Modal from '../../../../../components/Modal';
+import Modal from '../../../../../components/Modal/Modal';
 import MovementDetailsSlider from '../../../../../components/MovementDetailsSlider/MovementDetailsSlider';
 import TableSkeleton from '../../../../../components/TableSkeleton/TableSkeleton';
-import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
-import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs';
-import { DatePicker } from '@mui/x-date-pickers/DatePicker';
-import { TimePicker } from '@mui/x-date-pickers/TimePicker';
-import { renderTimeViewClock } from '@mui/x-date-pickers/timeViewRenderers';
-import { ThemeProvider, createTheme } from '@mui/material/styles';
-
-const muiTheme = createTheme({
-  palette: { primary: { main: '#3b82f6' } },
-  typography: { fontFamily: 'inherit' },
-  components: {
-    MuiOutlinedInput: {
-      styleOverrides: {
-        root: { borderRadius: '12px', backgroundColor: '#f8fafc', '& .MuiOutlinedInput-notchedOutline': { borderColor: '#e2e8f0' } }
-      }
-    }
-  }
-});
+import NeumorphicDatePicker from '../../../../../components/NeumorphicPickers/NeumorphicDatePicker';
+import NeumorphicTimePicker from '../../../../../components/NeumorphicPickers/NeumorphicTimePicker';
 
 dayjs.extend(utc);
 
@@ -49,9 +33,6 @@ export default function MovementTab({ employeeId, status }) {
   const [toasts, setToasts] = useState([]);
 
   const [form, setForm] = useState({ movementDate: '', startTime: '', endTime: '', reason: '' });
-  const [dateOpen, setDateOpen] = useState(false);
-  const [startOpen, setStartOpen] = useState(false);
-  const [endOpen, setEndOpen] = useState(false);
 
   const showToast = useCallback((message, type = 'success') => {
     const id = Date.now();
@@ -173,21 +154,14 @@ export default function MovementTab({ employeeId, status }) {
 
       {/* Apply Movement Modal */}
       <Modal isOpen={isApplyOpen} onClose={() => setIsApplyOpen(false)} title="Apply Movement" size="md" footer={null} overflowVisible={true}>
-        <ThemeProvider theme={muiTheme}>
-          <LocalizationProvider dateAdapter={AdapterDayjs}>
-            <form onSubmit={handleApplySubmit} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+        <form onSubmit={handleApplySubmit} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
               <div className="form-group">
                 <label className="form-label" style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                   <Calendar size={14} /> Movement Date
                 </label>
-                <DatePicker
-                  format="DD/MM/YYYY"
-                  open={dateOpen}
-                  onOpen={() => setDateOpen(true)}
-                  onClose={() => setDateOpen(false)}
-                  value={form.movementDate ? dayjs(form.movementDate) : null}
-                  onChange={(val) => setForm({ ...form, movementDate: val ? val.format('YYYY-MM-DD') : '' })}
-                  slotProps={{ textField: { size: 'small', fullWidth: true, required: true, onClick: () => setDateOpen(true), InputProps: { readOnly: true } } }}
+                <NeumorphicDatePicker
+                  value={form.movementDate}
+                  onChange={(val) => setForm({ ...form, movementDate: val || '' })}
                 />
               </div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
@@ -195,30 +169,18 @@ export default function MovementTab({ employeeId, status }) {
                   <label className="form-label" style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                     <Clock size={14} /> Start Time
                   </label>
-                  <TimePicker
-                    viewRenderers={{ hours: renderTimeViewClock, minutes: renderTimeViewClock, seconds: renderTimeViewClock }}
-                    open={startOpen}
-                    onOpen={() => setStartOpen(true)}
-                    onClose={() => setStartOpen(false)}
-                    value={form.startTime ? dayjs(`2000-01-01T${form.startTime}`) : null}
-                    onChange={(val) => setForm({ ...form, startTime: val ? val.format('HH:mm') : '' })}
-                    slotProps={{ textField: { size: 'small', fullWidth: true, required: true, onClick: () => setStartOpen(true), InputProps: { readOnly: true } } }}
-                    timeSteps={{ minutes: 5 }}
+                  <NeumorphicTimePicker
+                    value={form.startTime}
+                    onChange={(val) => setForm({ ...form, startTime: val || '' })}
                   />
                 </div>
                 <div className="form-group">
                   <label className="form-label" style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                     <Clock size={14} /> End Time
                   </label>
-                  <TimePicker
-                    viewRenderers={{ hours: renderTimeViewClock, minutes: renderTimeViewClock, seconds: renderTimeViewClock }}
-                    open={endOpen}
-                    onOpen={() => setEndOpen(true)}
-                    onClose={() => setEndOpen(false)}
-                    value={form.endTime ? dayjs(`2000-01-01T${form.endTime}`) : null}
-                    onChange={(val) => setForm({ ...form, endTime: val ? val.format('HH:mm') : '' })}
-                    slotProps={{ textField: { size: 'small', fullWidth: true, required: true, onClick: () => setEndOpen(true), InputProps: { readOnly: true } } }}
-                    timeSteps={{ minutes: 5 }}
+                  <NeumorphicTimePicker
+                    value={form.endTime}
+                    onChange={(val) => setForm({ ...form, endTime: val || '' })}
                   />
                 </div>
               </div>
@@ -253,8 +215,6 @@ export default function MovementTab({ employeeId, status }) {
               <button type="submit" className="btn btn-primary" disabled={isSubmitDisabled}>{applying ? 'Saving...' : 'Save'}</button>
             </div>
           </form>
-        </LocalizationProvider>
-      </ThemeProvider>
       </Modal>
 
       {/* View-only slider (no actions) */}

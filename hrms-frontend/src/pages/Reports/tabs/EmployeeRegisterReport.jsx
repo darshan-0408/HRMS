@@ -3,6 +3,7 @@ import { useLazyQuery, useQuery } from '../../../api/apollo';
 import { EMPLOYEE_REGISTER_REPORT } from '../../../api/reportQueries';
 import { GET_DEPARTMENTS } from '../../../api/settingsQueries';
 import EmployeeNameCell from '../components/EmployeeNameCell';
+import TableSkeleton from '../../../components/TableSkeleton/TableSkeleton';
 import { Play } from 'lucide-react';
 import dayjs from 'dayjs';
 import styles from '../Reports.module.css';
@@ -211,7 +212,7 @@ export default function EmployeeRegisterReport({ onData, autoRun, onAutoRunConsu
             </thead>
             <tbody>
               {loading ? (
-                <tr><td colSpan={TABLE_COLUMNS_UI.length} style={{ textAlign: 'center', padding: 32, color: '#94a3b8' }}>Loading…</td></tr>
+                <TableSkeleton cols={TABLE_COLUMNS_UI.length} rows={10} avatarCol={1} />
               ) : rows.length > 0 ? rows.map((r, i) => (
                 <tr key={i}>
                   <td>{i + 1}</td>

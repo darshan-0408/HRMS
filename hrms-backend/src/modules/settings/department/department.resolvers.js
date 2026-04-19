@@ -1,5 +1,5 @@
 import Department from './Department.model.js';
-import User from '../../../models/User.model.js';
+import User from '../../user-management/User.model.js';
 
 const departmentResolvers = {
   Query: {

@@ -1,4 +1,4 @@
-import User from '../../models/User.model.js';
+import User from './User.model.js';
 import Employee from '../employee/Employee.model.js'; // to ensure it's registered
 import { emitEvent } from '../event-register/emitEvent.js';
 

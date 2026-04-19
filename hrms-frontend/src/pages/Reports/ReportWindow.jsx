@@ -103,7 +103,7 @@ export default function ReportWindow({ reportConfig, reportPayload, onBack, chil
       {/* Window header */}
       <div className={styles.windowHeader}>
         <button className={styles.backBtn} onClick={onBack} title="Back to Reports">
-          <ArrowLeft size={20} color="#475569" />
+          <ArrowLeft size={20} />
         </button>
         <h1 className={styles.windowTitle}>{reportConfig.title}</h1>
 

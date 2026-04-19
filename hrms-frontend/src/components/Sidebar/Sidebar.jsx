@@ -8,7 +8,7 @@ import { useCurrentUser, ROLE_LABELS } from '../../utils/useCurrentUser';
 import { useState } from 'react';
 import { useMutation } from '../../api/apollo';
 import { CHANGE_PASSWORD_MUTATION } from '../../api/authQueries';
-import Modal from '../Modal';
+import Modal from '../Modal/Modal';
 
 const saasNavItems = [
   { label: 'Platform Overview', icon: LayoutDashboard, path: '/' },

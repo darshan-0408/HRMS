@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Plus, Edit, Trash2 } from 'lucide-react';
 import { useQuery, useMutation } from '../../../api/apollo.js';
 import { GET_STREAMS, CREATE_STREAM, UPDATE_STREAM } from '../../../api/settingsQueries.js';
-import Modal from '../../../components/Modal';
+import Modal from '../../../components/Modal/Modal';
 import SettingsPageSkeleton from '../../../components/SettingsPageSkeleton/SettingsPageSkeleton';
 
 export default function Stream() {

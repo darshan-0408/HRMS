@@ -42,12 +42,13 @@
   top: calc(100% + 8px);
   left: 0;
   z-index: 9999;
-  width: 280px;
+  width: 340px;
   background: #f0f4f8;
   border-radius: 16px;
   padding: 16px;
-  box-shadow: 8px 8px 16px #d1d9e6, -8px -8px 16px #ffffff;
+  box-shadow: 8px 8px 16px #c8d0e0, -8px -8px 16px #ffffff;
   animation: fadeIn 0.2s ease-out;
+  box-sizing: border-box;
 }
 
 @keyframes fadeIn {
@@ -71,32 +72,54 @@
 
 .navButton {
   background: #f0f4f8;
-  border: none;
-  width: 36px;
-  height: 36px;
+  border: 1px solid #d1d9e6;
+  width: 34px;
+  height: 34px;
   border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #64748b;
+  color: #1e293b;
   cursor: pointer;
-  box-shadow: 4px 4px 8px #d1d9e6, -4px -4px 8px #ffffff;
+  box-shadow: 3px 3px 7px #c0c8d8, -3px -3px 7px #ffffff;
   transition: all 0.2s ease;
+  flex-shrink: 0;
+  padding: 0;
+}
+
+.navButton svg {
+  display: block;
+  width: 20px;
+  height: 20px;
+  min-width: 20px;
+  min-height: 20px;
+  pointer-events: none;
+}
+
+.navButton svg * {
+  stroke: #1e293b !important;
+  stroke-width: 3px !important;
+}
+
+.navButton:hover {
+  color: #3b82f6;
+  box-shadow: inset 2px 2px 4px #d1d9e6, inset -2px -2px 4px #ffffff;
 }
 
 .navButton:active {
-  box-shadow: inset 2px 2px 4px #d1d9e6, inset -2px -2px 4px #ffffff;
-  color: #3b82f6;
+  box-shadow: inset 4px 4px 8px #d1d9e6, inset -4px -4px 8px #ffffff;
+  color: #2563eb;
 }
 
 .weekdays {
   display: grid;
   grid-template-columns: repeat(7, 1fr);
+  gap: 8px;
   text-align: center;
   font-size: 12px;
   font-weight: 600;
   color: #94a3b8;
-  margin-bottom: 8px;
+  margin-bottom: 6px;
 }
 
 .daysGrid {
@@ -106,6 +129,7 @@
 }
 
 .dayBtn {
+  width: 100%;
   aspect-ratio: 1;
   background: #f0f4f8;
   border: none;
@@ -118,6 +142,8 @@
   cursor: pointer;
   box-shadow: 3px 3px 6px #d1d9e6, -3px -3px 6px #ffffff;
   transition: all 0.2s ease;
+  padding: 0;
+  box-sizing: border-box;
 }
 
 .dayBtn:hover:not(:disabled) {

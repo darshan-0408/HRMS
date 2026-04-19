@@ -6,7 +6,7 @@ import utc from 'dayjs/plugin/utc';
 import { useQuery, useMutation } from '../../api/apollo.js';
 import { GET_HOLIDAYS, CREATE_HOLIDAY, UPDATE_HOLIDAY, DELETE_HOLIDAY } from '../../api/holidayQueries';
 import { VERIFY_PASSWORD } from '../../api/authQueries';
-import Modal from '../../components/Modal';
+import Modal from '../../components/Modal/Modal';
 import DeleteConfirmModal from '../../components/DeleteConfirmModal/DeleteConfirmModal';
 import TableSkeleton from '../../components/TableSkeleton/TableSkeleton';
 

@@ -2,7 +2,7 @@ import { useState, useCallback, useEffect } from 'react';
 import { useQuery, useMutation } from '../../../api/apollo.js';
 import { GET_MOVEMENT_SETTING, UPSERT_MOVEMENT_SETTING } from '../../../api/settingsQueries';
 import { CheckCircle, XCircle, AlertCircle, Edit } from 'lucide-react';
-import Modal from '../../../components/Modal';
+import Modal from '../../../components/Modal/Modal';
 import SettingsPageSkeleton from '../../../components/SettingsPageSkeleton/SettingsPageSkeleton';
 
 function Toast({ message, type, onDone }) {

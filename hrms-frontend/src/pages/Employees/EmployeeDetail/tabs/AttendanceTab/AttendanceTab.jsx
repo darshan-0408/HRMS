@@ -1,95 +1,40 @@
 import styles from './AttendanceTab.module.css';
 import { useState, useMemo } from 'react';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { Clock } from 'lucide-react';
 import { generateMockAttendance } from '../../../../../api/mockData';
 import { getCurrentMonthYear, monthLabel, getStatusBadgeClass, formatStatus } from '../../../../../utils';
 
 export default function AttendanceTab({ employeeId }) {
-  const [currentDate, setCurrentDate] = useState(getCurrentMonthYear());
-
-  // Mock Fetch
-  const attendanceData = useMemo(() => {
-    return generateMockAttendance(employeeId, currentDate.year, currentDate.month);
-  }, [employeeId, currentDate]);
-
-  const stats = useMemo(() => {
-    let lateMins = 0;
-    attendanceData.forEach(d => { lateMins += d.lateMinutes; });
-    return { lateMins, balanceMins: Math.max(0, 120 - lateMins) }; // Mock logic
-  }, [attendanceData]);
-
-  const handlePrevMonth = () => {
-    setCurrentDate(prev => {
-      let m = prev.month - 1;
-      let y = prev.year;
-      if (m < 0) { m = 11; y -= 1; }
-      return { month: m, year: y };
-    });
-  };
-
-  const handleNextMonth = () => {
-    setCurrentDate(prev => {
-      let m = prev.month + 1;
-      let y = prev.year;
-      if (m > 11) { m = 0; y += 1; }
-      return { month: m, year: y };
-    });
-  };
-
   return (
-    <div className={styles.container}>
-      {/* Top Bar */}
-      <div className={styles.header}>
-        <div className={styles.monthSelector}>
-          <button className="btn-icon" onClick={handlePrevMonth}><ChevronLeft size={20} /></button>
-          <span className={styles.monthLabel}>{monthLabel(currentDate.month, currentDate.year)}</span>
-          <button className="btn-icon" onClick={handleNextMonth}><ChevronRight size={20} /></button>
-        </div>
-        <div className={styles.stats}>
-          <div className={styles.statCard}>
-            <span className={styles.statLabel}>Total Late Mins</span>
-            <span className={styles.statValueDanger}>{stats.lateMins}</span>
-          </div>
-          <div className={styles.statCard}>
-            <span className={styles.statLabel}>Balance Mins</span>
-            <span className={styles.statValueSuccess}>{stats.balanceMins}</span>
-          </div>
-        </div>
+    <div className="card" style={{
+      display: 'flex',
+      flexDirection: 'column',
+      alignItems: 'center',
+      justifyContent: 'center',
+      minHeight: '350px',
+      background: 'linear-gradient(135deg, #ffffff 0%, #f3f4f6 100%)',
+      border: '1px solid #e5e7eb',
+      textAlign: 'center',
+      padding: '40px'
+    }}>
+      <div style={{
+        width: '80px',
+        height: '80px',
+        backgroundColor: '#eef2ff',
+        borderRadius: '24px',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        marginBottom: '24px',
+        boxShadow: '0 4px 12px rgba(79, 70, 229, 0.1)'
+      }}>
+        <Clock size={40} color="#4f46e5" />
       </div>
-
-      {/* List */}
-      <div className="card" style={{ padding: 0 }}>
-        <div className="table-wrapper" style={{ border: 'none', borderRadius: 0, boxShadow: 'none' }}>
-          <table className="data-table">
-            <thead>
-              <tr>
-                <th>Date</th>
-                <th>Check In</th>
-                <th>Check Out</th>
-                <th>Late (Mins)</th>
-                <th>Status</th>
-              </tr>
-            </thead>
-            <tbody>
-              {attendanceData.map((record, i) => (
-                <tr key={i}>
-                  <td className="font-medium text-primary">{record.date}</td>
-                  <td>{record.checkIn || '-'}</td>
-                  <td>{record.checkOut || '-'}</td>
-                  <td className={record.lateMinutes > 0 ? 'text-danger font-medium' : ''}>
-                    {record.lateMinutes > 0 ? record.lateMinutes : '-'}
-                  </td>
-                  <td>
-                    <span className={`badge ${getStatusBadgeClass(record.status)}`}>
-                      {formatStatus(record.status)}
-                    </span>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
+      <h3 style={{ fontSize: '1.5rem', fontWeight: 700, color: '#1f2937', marginBottom: '12px' }}>Attendance Monitoring</h3>
+      <p style={{ color: '#4b5563', fontSize: '1rem', lineHeight: '1.6', maxWidth: '380px', margin: '0 auto' }}>
+        We're currently perfecting this module to bring you real-time tracking and automated insights.
+        <span style={{ display: 'block', marginTop: '8px', color: '#4f46e5', fontWeight: 600 }}>Coming Soon</span>
+      </p>
     </div>
   );
 }

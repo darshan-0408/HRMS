@@ -1,6 +1,6 @@
 import jwt from 'jsonwebtoken';
-import User from '../../models/User.model.js';
-import Tenant from '../../models/Tenant.model.js';
+import User from '../user-management/User.model.js';
+import Tenant from '../settings/institution/Tenant.model.js';
 import Employee from '../employee/Employee.model.js';
 import Department from '../settings/department/Department.model.js';
 

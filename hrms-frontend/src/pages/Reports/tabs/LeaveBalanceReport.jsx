@@ -3,6 +3,7 @@ import { useLazyQuery, useQuery } from '../../../api/apollo';
 import { LEAVE_BALANCE_REPORT } from '../../../api/reportQueries';
 import { GET_DEPARTMENTS, GET_EMP_CATEGORIES, GET_LEAVE_TYPES } from '../../../api/settingsQueries';
 import EmployeeNameCell from '../components/EmployeeNameCell';
+import TableSkeleton from '../../../components/TableSkeleton/TableSkeleton';
 import { Play, X } from 'lucide-react';
 import styles from '../Reports.module.css';
 
@@ -154,7 +155,7 @@ export default function LeaveBalanceReport({ onData, autoRun, onAutoRunConsumed 
             </thead>
             <tbody>
               {loading ? (
-                <tr><td colSpan={staticColumns.length + Math.max(leaveTypeCols.length, 1) + (leaveTypeCols.length > 0 ? 1 : 0)} style={{ textAlign: 'center', padding: 32, color: '#94a3b8' }}>Loading…</td></tr>
+                <TableSkeleton cols={staticColumns.length + Math.max(leaveTypeCols.length, 1) + (leaveTypeCols.length > 0 ? 1 : 0)} rows={10} avatarCol={1} />
               ) : rows.length > 0 ? (
                 rows.map((r, i) => {
                   const rowTotal = leaveTypeCols.reduce((sum, lt) => sum + getBalance(r.balances, lt.id), 0);

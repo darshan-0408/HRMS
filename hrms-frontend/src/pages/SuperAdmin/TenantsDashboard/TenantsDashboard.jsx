@@ -3,7 +3,7 @@ import { useQuery, useMutation } from '../../../api/apollo';
 import { GET_TENANTS, REGISTER_TENANT, TOGGLE_TENANT_STATUS } from '../../../api/provisioningQueries';
 import { CHANGE_PASSWORD_MUTATION } from '../../../api/authQueries';
 import { Building2, Search, Plus, Power, Activity, Lock, AlertCircle, MoreVertical } from 'lucide-react';
-import Modal from '../../../components/Modal';
+import Modal from '../../../components/Modal/Modal';
 
 export default function TenantsDashboard() {
   const { data, loading, refetch } = useQuery(GET_TENANTS);

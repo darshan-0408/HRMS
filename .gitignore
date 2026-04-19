@@ -5,7 +5,13 @@ build/
 .env
 .env.local
 .env.production
+*.local
 *.log
 .DS_Store
 .vscode/
 .idea/
+.vite/
+.cache/
+coverage/
+*.tsbuildinfo
+*.pem

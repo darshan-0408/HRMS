@@ -4,7 +4,7 @@ import { useQuery, useMutation } from '../../../api/apollo.js';
 import {
   GET_DESIGNATIONS, CREATE_DESIGNATION, UPDATE_DESIGNATION, DELETE_DESIGNATION,
 } from '../../../api/settingsQueries';
-import Modal from '../../../components/Modal';
+import Modal from '../../../components/Modal/Modal';
 import DeleteConfirmModal from '../../../components/DeleteConfirmModal/DeleteConfirmModal';
 import TableSkeleton from '../../../components/TableSkeleton/TableSkeleton';
 

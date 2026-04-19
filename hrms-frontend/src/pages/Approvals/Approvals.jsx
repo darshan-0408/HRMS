@@ -7,12 +7,12 @@ import { UPDATE_LEAVE_STATUS } from '../../api/leaveQueries.js';
 import { UPDATE_MOVEMENT_STATUS } from '../../api/movementQueries.js';
 import { GET_DEPARTMENTS } from '../../api/settingsQueries.js';
 import { getStatusBadgeClass, formatStatus } from '../../utils';
-import Pagination from '../../components/Pagination';
+import Pagination from '../../components/Pagination/Pagination';
 import TableSkeleton from '../../components/TableSkeleton/TableSkeleton';
 import LeaveDetailsSlider from '../../components/LeaveDetailsSlider/LeaveDetailsSlider';
 import MovementDetailsSlider from '../../components/MovementDetailsSlider/MovementDetailsSlider';
 import { useCurrentUser } from '../../utils/useCurrentUser';
-import Modal from '../../components/Modal';
+import Modal from '../../components/Modal/Modal';
 import DeptBadge from '../../components/DeptBadge/DeptBadge';
 
 const DEFAULT_PAGE_SIZE = 10;

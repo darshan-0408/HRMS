@@ -3,34 +3,11 @@ import { useLazyQuery, useQuery } from '../../../api/apollo';
 import { NEW_JOINEE_REPORT } from '../../../api/reportQueries';
 import { GET_DEPARTMENTS } from '../../../api/settingsQueries';
 import EmployeeNameCell from '../components/EmployeeNameCell';
+import TableSkeleton from '../../../components/TableSkeleton/TableSkeleton';
 import { Play } from 'lucide-react';
 import dayjs from 'dayjs';
-import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
-import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs';
-import { MobileDatePicker } from '@mui/x-date-pickers/MobileDatePicker';
-import { ThemeProvider, createTheme } from '@mui/material/styles';
+import NeumorphicDatePicker from '../../../components/NeumorphicPickers/NeumorphicDatePicker';
 import styles from '../Reports.module.css';
-
-const muiTheme = createTheme({
-  palette: { primary: { main: '#3b82f6' } },
-  typography: { fontFamily: 'inherit' },
-  components: {
-    MuiOutlinedInput: {
-      styleOverrides: {
-        root: {
-          borderRadius: '6px', backgroundColor: 'transparent',
-          '& .MuiOutlinedInput-notchedOutline': { border: 'none' },
-          '&:hover .MuiOutlinedInput-notchedOutline': { border: 'none' },
-          '&.Mui-focused .MuiOutlinedInput-notchedOutline': { border: 'none', boxShadow: 'none' },
-          '&:hover': { backgroundColor: '#eff6ff' },
-          '&.Mui-focused': { backgroundColor: '#dbeafe' },
-          transition: 'background-color 0.2s ease',
-        },
-      },
-    },
-    MuiInputBase: { styleOverrides: { root: { '&.Mui-focused': { outline: 'none', boxShadow: 'none' } } } },
-  },
-});
 
 const cap = (s) => s ? s.charAt(0).toUpperCase() + s.slice(1).toLowerCase() : '';
 const fmtName = (emp) => `${emp.title ? emp.title + '. ' : ''}${cap(emp.firstName)} ${cap(emp.lastName)}`;
@@ -47,8 +24,8 @@ export default function NewJoineeReport({ onData, autoRun, onAutoRunConsumed }) 
   useEffect(() => { onDataRef.current = onData; }, [onData]);
 
   const today = dayjs();
-  const [fromDate, setFromDate] = useState(today.subtract(1, 'month'));
-  const [toDate, setToDate] = useState(today);
+  const [fromDate, setFromDate] = useState(today.subtract(1, 'month').format('YYYY-MM-DD'));
+  const [toDate, setToDate] = useState(today.format('YYYY-MM-DD'));
   const [selectedDeptIds, setSelectedDeptIds] = useState(isHOD ? [userData.departmentId] : []);
   const [deptDropdownOpen, setDeptDropdownOpen] = useState(false);
   const deptDropdownRef = useRef(null);
@@ -135,7 +112,7 @@ export default function NewJoineeReport({ onData, autoRun, onAutoRunConsumed }) 
       onDataRef.current({
         groupedTables,
         renderPdfRow,
-        filterSummary: `Period: ${fromDate.format('DD/MM/YYYY')} to ${toDate.format('DD/MM/YYYY')} · Dept: ${selectedDeptNames}`,
+        filterSummary: `Period: ${dayjs(fromDate).format('DD/MM/YYYY')} to ${dayjs(toDate).format('DD/MM/YYYY')} · Dept: ${selectedDeptNames}`,
         departmentId: selectedDeptIds.length === 1 ? selectedDeptIds[0] : null,
         departmentName: selectedDeptIds.length === 1 ? selectedDeptNames : null,
         orientation: 'landscape'
@@ -149,26 +126,22 @@ export default function NewJoineeReport({ onData, autoRun, onAutoRunConsumed }) 
       ? selectedDeptIds
       : undefined;
     fetchReport({ variables: {
-      fromDate: fromDate.format('YYYY-MM-DD'),
-      toDate: toDate.format('YYYY-MM-DD'),
+      fromDate,
+      toDate,
       departmentIds: ids
     } });
   };
 
   return (
-    <ThemeProvider theme={muiTheme}>
-      <LocalizationProvider dateAdapter={AdapterDayjs}>
-        <div>
+    <div>
           <div className={styles.filterPanel}>
             <div className={styles.filterGroup}>
               <label className={styles.filterLabel}>From Date</label>
-              <MobileDatePicker format="DD/MM/YYYY" value={fromDate} onChange={(val) => val && setFromDate(val)}
-                slotProps={{ textField: { size: 'small', fullWidth: true, InputProps: { readOnly: true }, className: styles.filterInput } }} />
+              <NeumorphicDatePicker value={fromDate} onChange={(val) => val && setFromDate(val)} />
             </div>
             <div className={styles.filterGroup}>
               <label className={styles.filterLabel}>To Date</label>
-              <MobileDatePicker format="DD/MM/YYYY" value={toDate} onChange={(val) => val && setToDate(val)}
-                slotProps={{ textField: { size: 'small', fullWidth: true, InputProps: { readOnly: true }, className: styles.filterInput } }} />
+              <NeumorphicDatePicker value={toDate} onChange={(val) => val && setToDate(val)} />
             </div>
             {!isHOD && (
               <div className={styles.filterGroup} ref={deptDropdownRef} style={{ position: 'relative' }}>
@@ -240,7 +213,7 @@ export default function NewJoineeReport({ onData, autoRun, onAutoRunConsumed }) 
                 </thead>
                 <tbody>
                   {loading ? (
-                    <tr><td colSpan={TABLE_COLUMNS_UI.length} style={{ textAlign: 'center', padding: 32, color: '#94a3b8' }}>Loading…</td></tr>
+                    <TableSkeleton cols={TABLE_COLUMNS_UI.length} rows={10} avatarCol={1} />
                   ) : rows.length > 0 ? rows.map((r, i) => (
                     <tr key={i}>
                       <td>{i + 1}</td>
@@ -258,8 +231,6 @@ export default function NewJoineeReport({ onData, autoRun, onAutoRunConsumed }) 
               </table>
             </div>
           )}
-        </div>
-      </LocalizationProvider>
-    </ThemeProvider>
+    </div>
   );
 }

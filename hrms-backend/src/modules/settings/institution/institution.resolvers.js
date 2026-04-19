@@ -1,4 +1,4 @@
-import Tenant from '../../../models/Tenant.model.js';
+import Tenant from './Tenant.model.js';
 
 const institutionResolvers = {
   Query: {

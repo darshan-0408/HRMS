@@ -3,7 +3,7 @@ import { useState, useMemo } from 'react';
 import { ChevronLeft, ChevronRight, Search, Filter } from 'lucide-react';
 import { mockEmployees, mockDepartments, mockDesignations, generateMockAttendance } from '../../api/mockData';
 import { getCurrentMonthYear, monthLabel, buildCalendarDays, getAttendanceLetter, getAttendanceColor } from '../../utils';
-import Pagination from '../../components/Pagination';
+import Pagination from '../../components/Pagination/Pagination';
 
 const PAGE_SIZE = 10;
 

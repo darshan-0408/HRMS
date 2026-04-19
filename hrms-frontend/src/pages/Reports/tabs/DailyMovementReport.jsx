@@ -5,32 +5,8 @@ import { GET_DEPARTMENTS } from '../../../api/settingsQueries';
 import EmployeeNameCell from '../components/EmployeeNameCell';
 import { Play } from 'lucide-react';
 import dayjs from 'dayjs';
-import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
-import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs';
-import { MobileDatePicker } from '@mui/x-date-pickers/MobileDatePicker';
-import { ThemeProvider, createTheme } from '@mui/material/styles';
+import NeumorphicDatePicker from '../../../components/NeumorphicPickers/NeumorphicDatePicker';
 import styles from '../Reports.module.css';
-
-const muiTheme = createTheme({
-  palette: { primary: { main: '#3b82f6' } },
-  typography: { fontFamily: 'inherit' },
-  components: {
-    MuiOutlinedInput: {
-      styleOverrides: {
-        root: {
-          borderRadius: '6px', backgroundColor: 'transparent',
-          '& .MuiOutlinedInput-notchedOutline': { border: 'none' },
-          '&:hover .MuiOutlinedInput-notchedOutline': { border: 'none' },
-          '&.Mui-focused .MuiOutlinedInput-notchedOutline': { border: 'none', boxShadow: 'none' },
-          '&:hover': { backgroundColor: '#eff6ff' },
-          '&.Mui-focused': { backgroundColor: '#dbeafe' },
-          transition: 'background-color 0.2s ease',
-        },
-      },
-    },
-    MuiInputBase: { styleOverrides: { root: { '&.Mui-focused': { outline: 'none', boxShadow: 'none' } } } },
-  },
-});
 
 const cap = (s) => s ? s.charAt(0).toUpperCase() + s.slice(1).toLowerCase() : '';
 const fmtName = (emp) => `${emp.title ? emp.title + '. ' : ''}${cap(emp.firstName)} ${cap(emp.lastName)}`;
@@ -45,7 +21,7 @@ export default function DailyMovementReport({ onData, autoRun, onAutoRunConsumed
   const onDataRef = useRef(onData);
   useEffect(() => { onDataRef.current = onData; }, [onData]);
 
-  const [date, setDate] = useState(dayjs());
+  const [date, setDate] = useState(dayjs().format('YYYY-MM-DD'));
   const [departmentId, setDepartmentId] = useState(isHOD ? (userData.departmentId || '') : '');
   const [movementStatus, setMovementStatus] = useState('');
   const [empStatus, setEmpStatus] = useState('active');
@@ -77,7 +53,7 @@ export default function DailyMovementReport({ onData, autoRun, onAutoRunConsumed
       ];
       onDataRef.current({
         rows: r, columns: TABLE_COLUMNS, renderPdfRow,
-        filterSummary: `Date: ${date.format('DD/MM/YYYY')} · Dept: ${deptName || 'All'} · Status: ${empStatus}`,
+        filterSummary: `Date: ${dayjs(date).format('DD/MM/YYYY')} · Dept: ${deptName || 'All'} · Status: ${empStatus}`,
         departmentId, departmentName: deptName,
       });
     }
@@ -85,18 +61,15 @@ export default function DailyMovementReport({ onData, autoRun, onAutoRunConsumed
   }, [data]);
 
   const handleRun = () => {
-    fetchReport({ variables: { date: date.format('YYYY-MM-DD'), departmentId: departmentId || undefined, movementStatus: movementStatus || undefined, empStatus: empStatus || undefined } });
+    fetchReport({ variables: { date, departmentId: departmentId || undefined, movementStatus: movementStatus || undefined, empStatus: empStatus || undefined } });
   };
 
   return (
-    <ThemeProvider theme={muiTheme}>
-      <LocalizationProvider dateAdapter={AdapterDayjs}>
-        <div>
+    <div>
           <div className={styles.filterPanel}>
             <div className={styles.filterGroup}>
               <label className={styles.filterLabel}>Movement Date</label>
-              <MobileDatePicker format="DD/MM/YYYY" value={date} onChange={(val) => val && setDate(val)}
-                slotProps={{ textField: { size: 'small', fullWidth: true, InputProps: { readOnly: true }, className: styles.filterInput } }} />
+              <NeumorphicDatePicker value={date} onChange={(val) => val && setDate(val)} />
             </div>
             <div className={styles.filterGroup}>
               <label className={styles.filterLabel}>Department</label>
@@ -147,8 +120,6 @@ export default function DailyMovementReport({ onData, autoRun, onAutoRunConsumed
               </table>
             </div>
           )}
-        </div>
-      </LocalizationProvider>
-    </ThemeProvider>
+    </div>
   );
 }

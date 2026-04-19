@@ -5,7 +5,30 @@ import { useQuery } from '../../api/apollo.js';
 import { GET_DASHBOARD_STATS } from '../../api/dashboardQueries';
 import TenantsDashboard from '../SuperAdmin/TenantsDashboard/TenantsDashboard';
 import { formatDateShort } from '../../utils';
-import DashboardSkeleton from '../../components/DashboardSkeleton/DashboardSkeleton';
+import Skeleton from '@mui/material/Skeleton';
+
+function DashboardSkeleton() {
+  return (
+    <div className={`page-wrapper`}>
+      <div className="page-header" style={{ marginBottom: '16px' }}>
+        <Skeleton variant="text" width={250} height={40} />
+      </div>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '16px', marginBottom: '24px' }}>
+        {[1, 2, 3, 4].map(i => <Skeleton key={i} variant="rectangular" height={100} style={{ borderRadius: '12px' }} />)}
+      </div>
+      <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: '24px' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
+          <Skeleton variant="rectangular" height={300} style={{ borderRadius: '12px' }} />
+          <Skeleton variant="rectangular" height={300} style={{ borderRadius: '12px' }} />
+        </div>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
+          <Skeleton variant="rectangular" height={300} style={{ borderRadius: '12px' }} />
+          <Skeleton variant="rectangular" height={300} style={{ borderRadius: '12px' }} />
+        </div>
+      </div>
+    </div>
+  );
+}
 
 export default function Dashboard() {
   const navigate = useNavigate();

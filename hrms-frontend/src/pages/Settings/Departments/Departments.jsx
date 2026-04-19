@@ -8,7 +8,7 @@ import {
   SET_DEPARTMENT_HOD,
 } from '../../../api/settingsQueries';
 import { GET_USERS } from '../../../api/userQueries';
-import Modal from '../../../components/Modal';
+import Modal from '../../../components/Modal/Modal';
 import TableSkeleton from '../../../components/TableSkeleton/TableSkeleton';
 
 export default function Departments() {

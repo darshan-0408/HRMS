@@ -6,7 +6,7 @@ import { useQuery } from '../../../api/apollo.js';
 import { LIST_EMPLOYEES } from '../../../api/employeeQueries';
 import { GET_DEPARTMENTS } from '../../../api/settingsQueries';
 import { getStatusBadgeClass, formatStatus } from '../../../utils';
-import Pagination from '../../../components/Pagination';
+import Pagination from '../../../components/Pagination/Pagination';
 import DeptBadge from '../../../components/DeptBadge/DeptBadge';
 import { useCurrentUser } from '../../../utils/useCurrentUser';
 

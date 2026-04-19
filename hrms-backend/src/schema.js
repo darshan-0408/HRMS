@@ -29,9 +29,9 @@ import employeeCategoryResolvers from './modules/settings/employee-category/empl
 import employeeTypeResolvers from './modules/settings/employee-type/employee-type.resolvers.js';
 import leaveTypeResolvers from './modules/settings/leave-type/leave-type.resolvers.js';
 import movementSettingResolvers from './modules/settings/movement-setting/movement-setting.resolvers.js';
-import movementResolvers from './modules/movement-management/movement.resolvers.js';
+import movementResolvers from './modules/movement-management/movement.resolvers/index.js';
 import employeeResolvers from './modules/employee/employee.resolvers.js';
-import leaveManagementResolvers from './modules/leave-management/leave.resolvers.js';
+import leaveManagementResolvers from './modules/leave-management/leave.resolvers/index.js';
 import authResolvers from './modules/auth/auth.resolvers.js';
 import provisioningResolvers from './modules/provisioning/provisioning.resolvers.js';
 import approvalsResolvers from './modules/approvals/approvals.resolvers.js';
@@ -41,7 +41,7 @@ import streamResolvers from './modules/settings/stream/stream.resolvers.js';
 import dashboardResolvers from './modules/dashboard/dashboard.resolvers.js';
 import eventRegisterResolvers from './modules/event-register/event-register.resolvers.js';
 import institutionResolvers from './modules/settings/institution/institution.resolvers.js';
-import reportResolvers from './modules/reports/reports.resolvers.js';
+import reportResolvers from './modules/reports/reports.resolvers/index.js';
 
 import { GraphQLScalarType, Kind } from 'graphql';
 

@@ -14,6 +14,7 @@ import LeaveTab from './tabs/LeaveTab/LeaveTab';
 import EventRegisterTab from './tabs/EventRegisterTab/EventRegisterTab';
 import MuiTabs from '@mui/material/Tabs';
 import MuiTab from '@mui/material/Tab';
+import Skeleton from '@mui/material/Skeleton';
 import { ThemeProvider, createTheme } from '@mui/material/styles';
 
 export default function EmployeeDetail() {
@@ -32,7 +33,29 @@ export default function EmployeeDetail() {
     onCompleted: () => navigate('/employees'),
   });
 
-  if (loading) return <div className="page-wrapper" style={{ padding: 24 }}>Loading employee...</div>;
+  if (loading && !data) return (
+    <div className="page-wrapper" style={{ padding: 0 }}>
+      <div className={styles.topBar}>
+        <div className={styles.topBarLeft}>
+          <Skeleton variant="circular" width={52} height={52} />
+          <div className={styles.empInfo}>
+            <Skeleton variant="text" width={200} height={32} />
+            <Skeleton variant="text" width={150} height={20} />
+          </div>
+        </div>
+      </div>
+      <div className={styles.tabsContainer}>
+        <Skeleton variant="rectangular" width="100%" height={44} />
+      </div>
+      <div className={styles.tabContent} style={{ padding: '24px' }}>
+        <Skeleton variant="rectangular" width="100%" height={200} style={{ marginBottom: '24px' }} />
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '24px' }}>
+          <Skeleton variant="rectangular" width="100%" height={150} />
+          <Skeleton variant="rectangular" width="100%" height={150} />
+        </div>
+      </div>
+    </div>
+  );
   if (error)   return <div className="page-wrapper" style={{ padding: 24 }}>Error: {error.message}</div>;
 
   const employee = data?.getEmployee;
@@ -64,7 +87,7 @@ export default function EmployeeDetail() {
     { id: 'attendance', label: 'Attendance' },
     { id: 'movements', label: 'Movements' },
     { id: 'leaves', label: 'Leave Applications' },
-    { id: 'events', label: 'Event Register' },
+    ...(!user.isMember ? [{ id: 'events', label: 'Event Register' }] : []),
   ];
 
   return (

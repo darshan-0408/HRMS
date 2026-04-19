@@ -9,41 +9,10 @@ import { GET_LEAVE_APPLICATIONS, GET_LEAVE_BALANCES, APPLY_LEAVE } from '../../.
 import { GET_HOLIDAYS_BY_DATE_RANGE } from '../../../../../api/holidayQueries';
 import { GET_LEAVE_TYPES } from '../../../../../api/settingsQueries';
 import { getStatusBadgeClass, formatStatus } from '../../../../../utils';
-import Modal from '../../../../../components/Modal';
+import Modal from '../../../../../components/Modal/Modal';
 import LeaveDetailsSlider from '../../../../../components/LeaveDetailsSlider/LeaveDetailsSlider';
 import TableSkeleton from '../../../../../components/TableSkeleton/TableSkeleton';
-import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
-import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs';
-import { MobileDatePicker } from '@mui/x-date-pickers/MobileDatePicker';
-import { ThemeProvider, createTheme } from '@mui/material/styles';
-
-const muiTheme = createTheme({
-  palette: { primary: { main: '#3b82f6' } },
-  typography: { fontFamily: 'inherit' },
-  components: {
-    MuiOutlinedInput: {
-      styleOverrides: {
-        root: {
-          borderRadius: '6px',
-          backgroundColor: 'transparent',
-          '& .MuiOutlinedInput-notchedOutline': { border: 'none' },
-          '&:hover .MuiOutlinedInput-notchedOutline': { border: 'none' },
-          '&.Mui-focused .MuiOutlinedInput-notchedOutline': { border: 'none', boxShadow: 'none' },
-          '&:hover': { backgroundColor: '#eff6ff' },
-          '&.Mui-focused': { backgroundColor: '#dbeafe' },
-          transition: 'background-color 0.2s ease',
-        }
-      }
-    },
-    MuiInputBase: {
-      styleOverrides: {
-        root: {
-          '&.Mui-focused': { outline: 'none', boxShadow: 'none' }
-        }
-      }
-    }
-  }
-});
+import NeumorphicDatePicker from '../../../../../components/NeumorphicPickers/NeumorphicDatePicker';
 
 dayjs.extend(isBetween);
 dayjs.extend(utc);
@@ -58,8 +27,6 @@ export default function LeaveTab({ employeeId, employeeName, dept, status }) {
     start: dayjs().startOf('year').format('YYYY-MM-DD'),
     end:   dayjs().endOf('year').format('YYYY-MM-DD'),
   });
-  const [filterDateOpen, setFilterDateOpen] = useState({ start: false, end: false });
-  const [applyDateOpen, setApplyDateOpen] = useState({ start: false, end: false });
 
   // Apply Leave Form State
   const [leaveForm, setLeaveForm] = useState({
@@ -223,39 +190,23 @@ export default function LeaveTab({ employeeId, employeeName, dept, status }) {
             <option value="rejected">Rejected</option>
             <option value="cancelled">Cancelled</option>
           </select>
-          <ThemeProvider theme={muiTheme}>
-            <LocalizationProvider dateAdapter={AdapterDayjs}>
-              <div className={styles.dateField} style={{ minWidth: '130px' }}>
-                <label className={styles.dateLabel}>From</label>
-                <MobileDatePicker
-                  format="DD/MM/YYYY"
-                  showToolbar={true}
-                  open={filterDateOpen.start}
-                  onOpen={() => setFilterDateOpen(prev => ({...prev, start: true}))}
-                  onClose={() => setFilterDateOpen(prev => ({...prev, start: false}))}
-                  value={filters.start ? dayjs(filters.start) : null}
-                  onChange={(val) => setFilters({ ...filters, start: val ? val.format('YYYY-MM-DD') : '' })}
-                  maxDate={filters.end ? dayjs(filters.end) : undefined}
-                  slotProps={{ textField: { size: 'small', style: { padding: 0, minWidth: '130px' }, onClick: () => setFilterDateOpen(prev => ({...prev, start: true})), InputProps: { readOnly: true, sx: { fontSize: '13px', height: '36px', cursor: 'pointer', '& input': { cursor: 'pointer' } } } } }}
-                />
-              </div>
-              <span className={styles.dateSep}>→</span>
-              <div className={styles.dateField} style={{ minWidth: '130px' }}>
-                <label className={styles.dateLabel}>To</label>
-                <MobileDatePicker
-                  format="DD/MM/YYYY"
-                  showToolbar={true}
-                  open={filterDateOpen.end}
-                  onOpen={() => setFilterDateOpen(prev => ({...prev, end: true}))}
-                  onClose={() => setFilterDateOpen(prev => ({...prev, end: false}))}
-                  value={filters.end ? dayjs(filters.end) : null}
-                  onChange={(val) => setFilters({ ...filters, end: val ? val.format('YYYY-MM-DD') : '' })}
-                  minDate={filters.start ? dayjs(filters.start) : undefined}
-                  slotProps={{ textField: { size: 'small', style: { padding: 0, minWidth: '130px' }, onClick: () => setFilterDateOpen(prev => ({...prev, end: true})), InputProps: { readOnly: true, sx: { fontSize: '13px', height: '36px', cursor: 'pointer', '& input': { cursor: 'pointer' } } } } }}
-                />
-              </div>
-            </LocalizationProvider>
-          </ThemeProvider>
+          <div className={styles.dateField} style={{ minWidth: '130px' }}>
+            <label className={styles.dateLabel}>From</label>
+            <NeumorphicDatePicker
+              value={filters.start}
+              onChange={(val) => setFilters({ ...filters, start: val || '' })}
+              maxDate={filters.end || undefined}
+            />
+          </div>
+          <span className={styles.dateSep}>→</span>
+          <div className={styles.dateField} style={{ minWidth: '130px' }}>
+            <label className={styles.dateLabel}>To</label>
+            <NeumorphicDatePicker
+              value={filters.end}
+              onChange={(val) => setFilters({ ...filters, end: val || '' })}
+              minDate={filters.start || undefined}
+            />
+          </div>
         </div>
 
         <button
@@ -328,46 +279,30 @@ export default function LeaveTab({ employeeId, employeeName, dept, status }) {
             </div>
           </div>
 
-          <ThemeProvider theme={muiTheme}>
-            <LocalizationProvider dateAdapter={AdapterDayjs}>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
-                <div className="form-group">
-                  <label className="form-label" htmlFor="fromDate">From Date</label>
-                  <MobileDatePicker
-                    format="DD/MM/YYYY"
-                    showToolbar={true}
-                    open={applyDateOpen.start}
-                    onOpen={() => setApplyDateOpen(prev => ({ ...prev, start: true }))}
-                    onClose={() => setApplyDateOpen(prev => ({ ...prev, start: false }))}
-                    value={leaveForm.fromDate ? dayjs(leaveForm.fromDate) : null}
-                    onChange={(val) => {
-                      setFormError('');
-                      setLeaveForm({ ...leaveForm, fromDate: val ? val.format('YYYY-MM-DD') : '' });
-                    }}
-                    maxDate={leaveForm.toDate ? dayjs(leaveForm.toDate) : undefined}
-                    slotProps={{ textField: { size: 'small', fullWidth: true, onClick: () => setApplyDateOpen(prev => ({ ...prev, start: true })), InputProps: { readOnly: true, required: true } } }}
-                  />
-                </div>
-                <div className="form-group">
-                  <label className="form-label" htmlFor="toDate">To Date</label>
-                  <MobileDatePicker
-                    format="DD/MM/YYYY"
-                    showToolbar={true}
-                    open={applyDateOpen.end}
-                    onOpen={() => setApplyDateOpen(prev => ({ ...prev, end: true }))}
-                    onClose={() => setApplyDateOpen(prev => ({ ...prev, end: false }))}
-                    value={leaveForm.toDate ? dayjs(leaveForm.toDate) : null}
-                    onChange={(val) => {
-                      setFormError('');
-                      setLeaveForm({ ...leaveForm, toDate: val ? val.format('YYYY-MM-DD') : '' });
-                    }}
-                    minDate={leaveForm.fromDate ? dayjs(leaveForm.fromDate) : undefined}
-                    slotProps={{ textField: { size: 'small', fullWidth: true, onClick: () => setApplyDateOpen(prev => ({ ...prev, end: true })), InputProps: { readOnly: true, required: true } } }}
-                  />
-                </div>
-              </div>
-            </LocalizationProvider>
-          </ThemeProvider>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
+            <div className="form-group">
+              <label className="form-label" htmlFor="fromDate">From Date</label>
+              <NeumorphicDatePicker
+                value={leaveForm.fromDate}
+                onChange={(val) => {
+                  setFormError('');
+                  setLeaveForm({ ...leaveForm, fromDate: val || '' });
+                }}
+                maxDate={leaveForm.toDate || undefined}
+              />
+            </div>
+            <div className="form-group">
+              <label className="form-label" htmlFor="toDate">To Date</label>
+              <NeumorphicDatePicker
+                value={leaveForm.toDate}
+                onChange={(val) => {
+                  setFormError('');
+                  setLeaveForm({ ...leaveForm, toDate: val || '' });
+                }}
+                minDate={leaveForm.fromDate || undefined}
+              />
+            </div>
+          </div>
 
           {/* Per-Day Breakdown */}
           {leaveForm.days.length > 0 && (

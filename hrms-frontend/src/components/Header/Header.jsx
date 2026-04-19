@@ -7,7 +7,7 @@ import { useQuery, useMutation } from '../../api/apollo';
 import { GET_DEPARTMENTS } from '../../api/settingsQueries';
 import { CHANGE_PASSWORD_MUTATION } from '../../api/authQueries';
 import DeptBadge from '../DeptBadge/DeptBadge';
-import Modal from '../Modal';
+import Modal from '../Modal/Modal';
 
 export default function Header({ isSidebarCollapsed }) {
   const navigate = useNavigate();

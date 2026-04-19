@@ -8,45 +8,14 @@ import { useQuery, useMutation } from '../../api/apollo.js';
 import { GET_LEAVE_APPLICATIONS, UPDATE_LEAVE, CANCEL_LEAVE, UPDATE_LEAVE_STATUS } from '../../api/leaveQueries';
 import { GET_DEPARTMENTS } from '../../api/settingsQueries';
 import { getStatusBadgeClass, formatStatus } from '../../utils';
-import Pagination from '../../components/Pagination';
+import Pagination from '../../components/Pagination/Pagination';
 import TableSkeleton from '../../components/TableSkeleton/TableSkeleton';
 import LeaveDetailsSlider from '../../components/LeaveDetailsSlider/LeaveDetailsSlider';
 import MonthPicker from '../../components/MonthPicker/MonthPicker';
-import Modal from '../../components/Modal';
+import Modal from '../../components/Modal/Modal';
 import { useCurrentUser } from '../../utils/useCurrentUser';
 import DeptBadge from '../../components/DeptBadge/DeptBadge';
-import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
-import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs';
-import { MobileDatePicker } from '@mui/x-date-pickers/MobileDatePicker';
-import { ThemeProvider, createTheme } from '@mui/material/styles';
-
-const muiTheme = createTheme({
-  palette: { primary: { main: '#3b82f6' } },
-  typography: { fontFamily: 'inherit' },
-  components: {
-    MuiOutlinedInput: {
-      styleOverrides: {
-        root: {
-          borderRadius: '6px',
-          backgroundColor: 'transparent',
-          '& .MuiOutlinedInput-notchedOutline': { border: 'none' },
-          '&:hover .MuiOutlinedInput-notchedOutline': { border: 'none' },
-          '&.Mui-focused .MuiOutlinedInput-notchedOutline': { border: 'none', boxShadow: 'none' },
-          '&:hover': { backgroundColor: '#eff6ff' },
-          '&.Mui-focused': { backgroundColor: '#dbeafe' },
-          transition: 'background-color 0.2s ease',
-        }
-      }
-    },
-    MuiInputBase: {
-      styleOverrides: {
-        root: {
-          '&.Mui-focused': { outline: 'none', boxShadow: 'none' }
-        }
-      }
-    }
-  }
-});
+import NeumorphicDatePicker from '../../components/NeumorphicPickers/NeumorphicDatePicker';
 
 const DEFAULT_PAGE_SIZE = 10;
 
@@ -57,7 +26,6 @@ export default function LeaveApplications() {
   const [filters, setFilters] = useState({ department: '', status: '', month: dayjs().format('YYYY-MM') });
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
-  const [updateDateOpen, setUpdateDateOpen] = useState({ start: false, end: false });
   const [isSliderOpen, setIsSliderOpen] = useState(false);
   const [selectedLeave, setSelectedLeave] = useState(null);
 
@@ -319,38 +287,24 @@ export default function LeaveApplications() {
           </div>
         }
       >
-        <ThemeProvider theme={muiTheme}>
-          <LocalizationProvider dateAdapter={AdapterDayjs}>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
               <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) minmax(0,1fr)', gap: '16px' }}>
                 <div className="form-group">
                   <label className="form-label">From Date</label>
-                  <MobileDatePicker
-                    format="DD/MM/YYYY"
-                    showToolbar={true}
-                    open={updateDateOpen.start}
-                    onOpen={() => setUpdateDateOpen(prev => ({ ...prev, start: true }))}
-                    onClose={() => setUpdateDateOpen(prev => ({ ...prev, start: false }))}
-                    value={dayjs(updateForm.fromDate)}
-                    minDate={dayjs(selectedLeave?.fromDate)}
-                    maxDate={dayjs(selectedLeave?.toDate)}
+                  <NeumorphicDatePicker
+                    value={updateForm.fromDate}
+                    minDate={selectedLeave?.fromDate}
+                    maxDate={selectedLeave?.toDate}
                     onChange={(val) => handleUpdateDate('fromDate', val)}
-                    slotProps={{ textField: { size: 'small', fullWidth: true, onClick: () => setUpdateDateOpen(prev => ({ ...prev, start: true })), InputProps: { readOnly: true } } }}
                   />
                 </div>
                 <div className="form-group">
                   <label className="form-label">To Date</label>
-                  <MobileDatePicker
-                    format="DD/MM/YYYY"
-                    showToolbar={true}
-                    open={updateDateOpen.end}
-                    onOpen={() => setUpdateDateOpen(prev => ({ ...prev, end: true }))}
-                    onClose={() => setUpdateDateOpen(prev => ({ ...prev, end: false }))}
-                    value={dayjs(updateForm.toDate)}
-                    minDate={dayjs(selectedLeave?.fromDate)}
-                    maxDate={dayjs(selectedLeave?.toDate)}
+                  <NeumorphicDatePicker
+                    value={updateForm.toDate}
+                    minDate={selectedLeave?.fromDate}
+                    maxDate={selectedLeave?.toDate}
                     onChange={(val) => handleUpdateDate('toDate', val)}
-                    slotProps={{ textField: { size: 'small', fullWidth: true, onClick: () => setUpdateDateOpen(prev => ({ ...prev, end: true })), InputProps: { readOnly: true } } }}
                   />
                 </div>
               </div>
@@ -391,9 +345,7 @@ export default function LeaveApplications() {
                   </tbody>
                 </table>
               </div>
-            </div>
-          </LocalizationProvider>
-        </ThemeProvider>
+        </div>
       </Modal>
 
       {/* Cancel Modal */}
